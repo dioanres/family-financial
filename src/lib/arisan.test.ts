@@ -9,6 +9,7 @@ import {
   formatDateWIB,
   dueDateRangeWIB,
   buildReminderMessage,
+  buildPaymentReceivedNotification,
 } from "./arisan";
 
 describe("buildPeriodDates", () => {
@@ -161,5 +162,16 @@ describe("buildReminderMessage", () => {
     expect(buildReminderMessage({ arisanName: "RT 05", amount: 500000, dueDate, daysAhead: 1 })).toBe(
       "Pengingat: iuran arisan RT 05 Rp500.000 jatuh tempo besok (5 Desember 2026)"
     );
+  });
+});
+
+describe("buildPaymentReceivedNotification", () => {
+  it("builds the in-app/push text and the email text for the period month", () => {
+    const dueDate = new Date("2026-12-04T17:00:00.000Z"); // 5 Des 2026 WIB
+    expect(buildPaymentReceivedNotification({ arisanName: "RT 05", periodDueDate: dueDate })).toEqual({
+      title: "Pembayaran Arisan Sudah diterima",
+      message: "Pembayaran iuran arisan RT 05 periode Desember 2026 sudah diterima",
+      emailMessage: "Terima kasih sudah melakukan pembayaran arisan periode bulan Desember 2026 di arisan RT 05",
+    });
   });
 });

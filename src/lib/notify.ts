@@ -7,6 +7,8 @@ interface SendNotificationParams {
   title: string;
   message: string;
   url?: string;
+  /** Teks khusus untuk email; jika kosong, email memakai `message`. */
+  emailMessage?: string;
 }
 
 export function toAbsoluteUrl(url?: string): string | undefined {
@@ -25,7 +27,7 @@ async function sendEmailToUsers(userIds: string[], title: string, message: strin
   await sendEmail({ to: emails, ...renderEmailTemplate({ title, message, url }) });
 }
 
-export async function sendNotification({ userIds, title, message, url }: SendNotificationParams) {
+export async function sendNotification({ userIds, title, message, url, emailMessage }: SendNotificationParams) {
   if (userIds.length === 0) return;
 
   await prisma.notification.createMany({
@@ -35,7 +37,7 @@ export async function sendNotification({ userIds, title, message, url }: SendNot
   const absoluteUrl = toAbsoluteUrl(url);
   const [push, email] = await Promise.allSettled([
     sendOneSignalPush({ userIds, heading: title, content: message, url: absoluteUrl }),
-    sendEmailToUsers(userIds, title, message, absoluteUrl),
+    sendEmailToUsers(userIds, title, emailMessage ?? message, absoluteUrl),
   ]);
 
   if (push.status === "rejected") console.error("OneSignal push failed:", push.reason);

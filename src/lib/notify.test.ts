@@ -101,6 +101,14 @@ describe("sendNotification", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it("uses emailMessage for the email body when provided", async () => {
+    await sendNotification({ ...params, emailMessage: "Terima kasih" });
+    expect(sendOneSignalPush).toHaveBeenCalledWith(expect.objectContaining({ content: "Anda menang" }));
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Terima kasih https://app.example.com/arisan/1" })
+    );
+  });
+
   it("still sends push when email fails, and does not throw", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     sendEmail.mockRejectedValueOnce(new Error("Invalid login: 535"));

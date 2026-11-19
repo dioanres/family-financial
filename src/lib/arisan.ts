@@ -107,3 +107,18 @@ export function buildReminderMessage({
   const when = daysAhead === 1 ? "besok" : `${daysAhead} hari lagi`;
   return `Pengingat: iuran arisan ${arisanName} Rp${amount.toLocaleString("id-ID")} jatuh tempo ${when} (${formatDateWIB(dueDate)})`;
 }
+
+export function buildPaymentReceivedNotification({
+  arisanName,
+  periodDueDate,
+}: {
+  arisanName: string;
+  periodDueDate: Date;
+}): { title: string; message: string; emailMessage: string } {
+  const month = formatMonthWIB(periodDueDate);
+  return {
+    title: "Pembayaran Arisan Sudah diterima",
+    message: `Pembayaran iuran arisan ${arisanName} periode ${month} sudah diterima`,
+    emailMessage: `Terima kasih sudah melakukan pembayaran arisan periode bulan ${month} di arisan ${arisanName}`,
+  };
+}

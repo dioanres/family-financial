@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getArisanMembership } from "@/lib/arisan-access";
+import { buildPaymentReceivedNotification } from "@/lib/arisan";
+import { sendNotification } from "@/lib/notify";
 
 export async function PATCH(
   req: Request,
@@ -28,7 +30,7 @@ export async function PATCH(
 
     const payment = await prisma.arisanPayment.findUnique({
       where: { id: params.paymentId },
-      include: { period: true },
+      include: { period: true, member: true },
     });
     if (!payment || payment.period.arisanId !== arisan.id) {
       return NextResponse.json({ error: "Pembayaran tidak ditemukan" }, { status: 404 });
@@ -38,6 +40,21 @@ export async function PATCH(
       where: { id: payment.id },
       data: { isPaid, paidAt: isPaid ? new Date() : null },
     });
+
+    // Notifikasi hanya saat status berubah dari belum bayar menjadi lunas.
+    if (isPaid && !payment.isPaid) {
+      const notification = buildPaymentReceivedNotification({
+        arisanName: arisan.name,
+        periodDueDate: payment.period.dueDate,
+      });
+      await sendNotification({
+        userIds: [payment.member.userId],
+        title: notification.title,
+        message: notification.message,
+        emailMessage: notification.emailMessage,
+        url: `/arisan/${arisan.id}`,
+      }).catch((err) => console.error("sendNotification failed:", err));
+    }
 
     return NextResponse.json({ payment: { id: updated.id, isPaid: updated.isPaid, paidAt: updated.paidAt } });
   } catch (error) {
