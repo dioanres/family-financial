@@ -14,28 +14,45 @@ export async function PATCH(
 
     const access = await getArisanMembership(params.id, session.user.email);
     if (!access) return NextResponse.json({ error: "Arisan tidak ditemukan" }, { status: 404 });
-    const { member, arisan } = access;
+    const { member, arisan, user } = access;
 
     if (member.role !== "ADMIN") {
       return NextResponse.json({ error: "Hanya admin yang dapat melakukan aksi ini" }, { status: 403 });
     }
 
     const body = await req.json().catch(() => null);
-    if (!body || body.role !== "ADMIN") {
-      return NextResponse.json({ error: "role wajib bernilai ADMIN" }, { status: 400 });
+    if (!body || (body.role !== "ADMIN" && body.role !== "MEMBER")) {
+      return NextResponse.json({ error: "role wajib bernilai ADMIN atau MEMBER" }, { status: 400 });
     }
 
     const target = await prisma.arisanMember.findUnique({ where: { id: params.memberId } });
     if (!target || target.arisanId !== arisan.id) {
       return NextResponse.json({ error: "Anggota tidak ditemukan" }, { status: 404 });
     }
-    if (target.role === "ADMIN") {
+
+    if (body.role === "MEMBER") {
+      if (user.id !== arisan.createdById) {
+        return NextResponse.json({ error: "Hanya pembuat arisan yang dapat menurunkan admin" }, { status: 403 });
+      }
+      if (target.userId === arisan.createdById) {
+        return NextResponse.json({ error: "Pembuat arisan tidak bisa diturunkan dari admin" }, { status: 400 });
+      }
+      if (target.role === "MEMBER") {
+        return NextResponse.json({ error: "Anggota ini bukan admin" }, { status: 400 });
+      }
+      const adminCount = await prisma.arisanMember.count({
+        where: { arisanId: arisan.id, role: "ADMIN" },
+      });
+      if (adminCount <= 1) {
+        return NextResponse.json({ error: "Arisan harus memiliki minimal satu admin" }, { status: 400 });
+      }
+    } else if (target.role === "ADMIN") {
       return NextResponse.json({ error: "Anggota ini sudah menjadi admin" }, { status: 400 });
     }
 
     const updated = await prisma.arisanMember.update({
       where: { id: target.id },
-      data: { role: "ADMIN" },
+      data: { role: body.role },
     });
 
     return NextResponse.json({ member: { id: updated.id, role: updated.role } });

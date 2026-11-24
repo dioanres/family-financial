@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
     const access = await getArisanMembership(params.id, session.user.email);
     if (!access) return NextResponse.json({ error: "Arisan tidak ditemukan" }, { status: 404 });
-    const { member, arisan } = access;
+    const { member, arisan, user } = access;
 
     const members = await prisma.arisanMember.findMany({
       where: { arisanId: arisan.id },
@@ -46,6 +46,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       },
       myMemberId: member.id,
       myRole: member.role,
+      myIsCreator: arisan.createdById === user.id,
       members: members.map((m) => ({
         id: m.id,
         userId: m.userId,
@@ -53,6 +54,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         email: m.user.email,
         role: m.role,
         hasWon: m.hasWon,
+        isCreator: m.userId === arisan.createdById,
       })),
       periods: periods.map((p) => ({
         id: p.id,

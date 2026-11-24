@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 import { SpinWheel } from "@/components/arisan/spin-wheel";
-import { Copy, RefreshCw, UserMinus, Check, ShieldCheck } from "lucide-react";
+import { Copy, RefreshCw, UserMinus, Check, ShieldCheck, ShieldOff } from "lucide-react";
 
 interface Member {
   id: string;
@@ -13,6 +13,7 @@ interface Member {
   email: string | null;
   role: "ADMIN" | "MEMBER";
   hasWon: boolean;
+  isCreator: boolean;
 }
 
 interface Payment {
@@ -45,6 +46,7 @@ interface ArisanDetail {
   };
   myMemberId: string;
   myRole: "ADMIN" | "MEMBER";
+  myIsCreator: boolean;
   members: Member[];
   periods: Period[];
   currentPeriodNumber: number | null;
@@ -110,6 +112,26 @@ export default function ArisanDetailPage() {
       const d = await res.json();
       if (res.ok) fetchData();
       else setError(d.error || "Gagal menjadikan admin");
+    } catch {
+      setError("Terjadi kesalahan jaringan");
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleDemoteAdmin(memberId: string, name: string | null) {
+    if (!confirm(`Jadikan ${name} kembali menjadi member?`)) return;
+    setError("");
+    setActionLoading(true);
+    try {
+      const res = await fetch(`/api/arisan/${id}/members/${memberId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "MEMBER" }),
+      });
+      const d = await res.json();
+      if (res.ok) fetchData();
+      else setError(d.error || "Gagal mengubah menjadi member");
     } catch {
       setError("Terjadi kesalahan jaringan");
     } finally {
@@ -200,10 +222,11 @@ export default function ArisanDetailPage() {
   if (loading) return <p className="text-sm text-muted-foreground">Memuat...</p>;
   if (!data) return <p className="text-sm text-muted-foreground">Arisan tidak ditemukan</p>;
 
-  const { arisan, members, periods, myRole, currentPeriodNumber, potAmount } = data;
+  const { arisan, members, periods, myRole, myIsCreator, currentPeriodNumber, potAmount } = data;
   const isAdmin = myRole === "ADMIN";
   const currentPeriod = periods.find((p) => p.periodNumber === currentPeriodNumber) || null;
   const candidateMembers = members.filter((m) => !m.hasWon);
+  const adminCount = members.filter((m) => m.role === "ADMIN").length;
   const unpaidCount = currentPeriod ? currentPeriod.payments.filter((p) => !p.isPaid).length : 0;
   const winnerMember = drawWinnerId ? members.find((m) => m.id === drawWinnerId) : null;
 
@@ -284,6 +307,15 @@ export default function ArisanDetailPage() {
                     </button>
                   )}
                 </div>
+              )}
+              {myIsCreator && m.role === "ADMIN" && !m.isCreator && adminCount > 1 && (
+                <button
+                  onClick={() => handleDemoteAdmin(m.id, m.name)}
+                  disabled={actionLoading}
+                  className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent transition-colors disabled:opacity-50"
+                >
+                  <ShieldOff size={14} /> Jadikan member
+                </button>
               )}
             </li>
           ))}
