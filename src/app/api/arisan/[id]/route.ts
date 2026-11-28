@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getArisanMembership } from "@/lib/arisan-access";
-import { getCurrentPeriod, calcPot } from "@/lib/arisan";
+import { getCurrentPeriod, calcPot, DESCRIPTION_MAX_LENGTH, normalizeDescription } from "@/lib/arisan";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -37,6 +37,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       arisan: {
         id: arisan.id,
         name: arisan.name,
+        description: arisan.description,
         status: arisan.status,
         contributionAmount: arisan.contributionAmount,
         paymentDueDay: arisan.paymentDueDay,
@@ -67,6 +68,61 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       })),
       currentPeriodNumber: currentPeriod?.periodNumber ?? null,
       potAmount: calcPot(arisan.contributionAmount, members.length),
+    });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Terjadi kesalahan" }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const access = await getArisanMembership(params.id, session.user.email);
+    if (!access) return NextResponse.json({ error: "Arisan tidak ditemukan" }, { status: 404 });
+    const { member, arisan } = access;
+
+    if (member.role !== "ADMIN") {
+      return NextResponse.json({ error: "Hanya admin yang dapat mengubah arisan" }, { status: 403 });
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
+    }
+
+    const data: { name?: string; description?: string | null } = {};
+
+    if ("name" in body) {
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      if (!name) {
+        return NextResponse.json({ error: "Nama arisan wajib diisi" }, { status: 400 });
+      }
+      data.name = name;
+    }
+
+    if ("description" in body) {
+      if (body.description != null && typeof body.description !== "string") {
+        return NextResponse.json({ error: "Deskripsi tidak valid" }, { status: 400 });
+      }
+      if (typeof body.description === "string" && body.description.trim().length > DESCRIPTION_MAX_LENGTH) {
+        return NextResponse.json(
+          { error: `Deskripsi maksimal ${DESCRIPTION_MAX_LENGTH} karakter` },
+          { status: 400 }
+        );
+      }
+      data.description = normalizeDescription(body.description);
+    }
+
+    const updated = await prisma.arisan.update({
+      where: { id: arisan.id },
+      data,
+    });
+
+    return NextResponse.json({
+      arisan: { id: updated.id, name: updated.name, description: updated.description },
     });
   } catch (error) {
     console.error(error);

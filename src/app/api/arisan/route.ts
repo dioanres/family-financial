@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { nanoid } from "@/lib/nanoid";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getCurrentPeriod } from "@/lib/arisan";
+import { getCurrentPeriod, DESCRIPTION_MAX_LENGTH, normalizeDescription } from "@/lib/arisan";
 
 export async function GET() {
   try {
@@ -27,6 +27,7 @@ export async function GET() {
       return {
         id: arisan.id,
         name: arisan.name,
+        description: arisan.description,
         status: arisan.status,
         contributionAmount: arisan.contributionAmount,
         memberCount: arisan.members.length,
@@ -51,10 +52,19 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 });
 
-    const { name, contributionAmount, paymentDueDay, drawDay, startMonth } = await req.json();
+    const { name, description, contributionAmount, paymentDueDay, drawDay, startMonth } = await req.json();
 
     if (!name) {
       return NextResponse.json({ error: "Nama arisan wajib diisi" }, { status: 400 });
+    }
+    if (description != null && typeof description !== "string") {
+      return NextResponse.json({ error: "Deskripsi tidak valid" }, { status: 400 });
+    }
+    if (typeof description === "string" && description.trim().length > DESCRIPTION_MAX_LENGTH) {
+      return NextResponse.json(
+        { error: `Deskripsi maksimal ${DESCRIPTION_MAX_LENGTH} karakter` },
+        { status: 400 }
+      );
     }
     if (!contributionAmount || Number(contributionAmount) <= 0) {
       return NextResponse.json({ error: "Iuran harus lebih dari 0" }, { status: 400 });
@@ -86,7 +96,8 @@ export async function POST(req: Request) {
 
     const arisan = await prisma.arisan.create({
       data: {
-        name,
+        name: name.trim(),
+        description: normalizeDescription(description),
         contributionAmount: parseFloat(contributionAmount),
         paymentDueDay,
         drawDay,

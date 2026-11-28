@@ -9,6 +9,7 @@ import { Plus, Users, X, BellRing } from "lucide-react";
 interface ArisanSummary {
   id: string;
   name: string;
+  description: string | null;
   status: "OPEN" | "ACTIVE" | "COMPLETED";
   contributionAmount: number;
   memberCount: number;
@@ -23,7 +24,7 @@ const statusLabel: Record<string, string> = {
   COMPLETED: "Selesai",
 };
 
-const defaultForm = { name: "", contributionAmount: "", paymentDueDay: "5", drawDay: "10", startMonth: "" };
+const defaultForm = { name: "", description: "", contributionAmount: "", paymentDueDay: "5", drawDay: "10", startMonth: "" };
 
 export default function ArisanPage() {
   const [arisans, setArisans] = useState<ArisanSummary[]>([]);
@@ -176,6 +177,9 @@ export default function ArisanPage() {
                 )}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{statusLabel[a.status]}</p>
+              {a.description && (
+                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
+              )}
               <p className="mt-2 text-sm text-foreground">{formatCurrency(a.contributionAmount)} / bulan</p>
               <p className="mt-1 text-xs text-muted-foreground">{a.memberCount} anggota</p>
               {a.currentPeriodNumber !== null && (
@@ -207,6 +211,16 @@ export default function ArisanPage() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Deskripsi (opsional)</label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
               <div>

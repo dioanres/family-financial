@@ -11,6 +11,7 @@ import {
   buildReminderMessage,
   buildPaymentReceivedNotification,
   isPeriodFullyPaid,
+  normalizeDescription,
 } from "./arisan";
 
 describe("isPeriodFullyPaid", () => {
@@ -188,5 +189,18 @@ describe("buildPaymentReceivedNotification", () => {
       message: "Pembayaran iuran arisan RT 05 periode Desember 2026 sudah diterima",
       emailMessage: "Terima kasih sudah melakukan pembayaran arisan periode bulan Desember 2026 di arisan RT 05",
     });
+  });
+});
+
+describe("normalizeDescription", () => {
+  it("mengembalikan null untuk kosong atau spasi", () => {
+    expect(normalizeDescription("")).toBeNull();
+    expect(normalizeDescription("   ")).toBeNull();
+    expect(normalizeDescription(null)).toBeNull();
+    expect(normalizeDescription(undefined)).toBeNull();
+  });
+
+  it("trim deskripsi yang terisi", () => {
+    expect(normalizeDescription("  Arisan keluarga  ")).toBe("Arisan keluarga");
   });
 });

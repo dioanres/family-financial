@@ -153,6 +153,7 @@ enum ArisanRole {
 model Arisan {
   id                 String       @id @default(cuid())
   name               String
+  description        String?
   contributionAmount Float
   paymentDueDay      Int
   drawDay            Int

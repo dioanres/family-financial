@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 import { SpinWheel } from "@/components/arisan/spin-wheel";
-import { Copy, RefreshCw, UserMinus, Check, ShieldCheck, ShieldOff } from "lucide-react";
+import { Copy, RefreshCw, UserMinus, Check, ShieldCheck, ShieldOff, Pencil, X } from "lucide-react";
 
 interface Member {
   id: string;
@@ -37,6 +37,7 @@ interface ArisanDetail {
   arisan: {
     id: string;
     name: string;
+    description: string | null;
     status: "OPEN" | "ACTIVE" | "COMPLETED";
     contributionAmount: number;
     paymentDueDay: number;
@@ -63,6 +64,10 @@ export default function ArisanDetailPage() {
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", description: "" });
+  const [editError, setEditError] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -77,6 +82,38 @@ export default function ArisanDetailPage() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  }
+
+  function openEdit() {
+    if (!data) return;
+    setEditForm({ name: data.arisan.name, description: data.arisan.description ?? "" });
+    setEditError("");
+    setShowEdit(true);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (editSaving) return;
+    setEditError("");
+    setEditSaving(true);
+    try {
+      const res = await fetch(`/api/arisan/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editForm.name, description: editForm.description }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        setShowEdit(false);
+        fetchData();
+      } else {
+        setEditError(d.error || "Gagal menyimpan perubahan");
+      }
+    } catch {
+      setEditError("Terjadi kesalahan jaringan");
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -236,10 +273,23 @@ export default function ArisanDetailPage() {
       <div className="rounded-lg border border-border bg-card p-5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-foreground">{arisan.name}</h1>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-            {arisan.status === "OPEN" ? "Pendaftaran" : arisan.status === "ACTIVE" ? "Berjalan" : "Selesai"}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+              {arisan.status === "OPEN" ? "Pendaftaran" : arisan.status === "ACTIVE" ? "Berjalan" : "Selesai"}
+            </span>
+            {isAdmin && (
+              <button
+                onClick={openEdit}
+                className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-accent transition-colors"
+              >
+                <Pencil size={12} /> Edit
+              </button>
+            )}
+          </div>
         </div>
+        {arisan.description && (
+          <p className="mt-2 whitespace-pre-line text-sm text-foreground">{arisan.description}</p>
+        )}
         <p className="mt-1 text-sm text-muted-foreground">
           Iuran {formatCurrency(arisan.contributionAmount)} / bulan &middot; Total Arisan {formatCurrency(potAmount)}
         </p>
@@ -414,6 +464,49 @@ export default function ArisanDetailPage() {
             >
               Tutup
             </button>
+          </div>
+        </div>
+      )}
+
+      {showEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-lg bg-card p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Edit Arisan</h2>
+              <button onClick={() => setShowEdit(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            {editError && <p className="mb-3 text-sm text-destructive">{editError}</p>}
+            <form onSubmit={handleSaveEdit} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Nama</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Deskripsi (opsional)</label>
+                <textarea
+                  rows={4}
+                  maxLength={500}
+                  value={editForm.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={editSaving}
+                className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                Simpan
+              </button>
+            </form>
           </div>
         </div>
       )}

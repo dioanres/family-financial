@@ -48,6 +48,14 @@ export function calcPot(amount: number, memberCount: number): number {
   return amount * memberCount;
 }
 
+export const DESCRIPTION_MAX_LENGTH = 500;
+
+// Deskripsi kosong disimpan sebagai null.
+export function normalizeDescription(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
+}
+
 // Kocokan hanya boleh dilakukan jika seluruh anggota sudah membayar periode ini.
 export function isPeriodFullyPaid(memberCount: number, paidCount: number): boolean {
   return memberCount > 0 && paidCount >= memberCount;
