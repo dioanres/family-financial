@@ -4,7 +4,7 @@ import { randomInt } from "crypto";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getArisanMembership } from "@/lib/arisan-access";
-import { getCurrentPeriod, pickWinner, calcPot, formatMonthWIB } from "@/lib/arisan";
+import { getCurrentPeriod, pickWinner, calcPot, formatMonthWIB, isPeriodFullyPaid } from "@/lib/arisan";
 import { sendNotification } from "@/lib/notify";
 
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
@@ -28,6 +28,17 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
       const currentPeriod = getCurrentPeriod(periods);
       if (!currentPeriod) {
         return { error: "Semua periode sudah diundi" as const };
+      }
+
+      const memberCount = await tx.arisanMember.count({ where: { arisanId: arisan.id } });
+      const paidCount = await tx.arisanPayment.count({
+        where: { periodId: currentPeriod.id, isPaid: true },
+      });
+      if (!isPeriodFullyPaid(memberCount, paidCount)) {
+        const unpaid = Math.max(memberCount - paidCount, 0);
+        return {
+          error: `Kocokan belum bisa dilakukan. ${unpaid} anggota belum membayar periode ini` as const,
+        };
       }
 
       const candidates = await tx.arisanMember.findMany({

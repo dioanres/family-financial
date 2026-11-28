@@ -48,6 +48,11 @@ export function calcPot(amount: number, memberCount: number): number {
   return amount * memberCount;
 }
 
+// Kocokan hanya boleh dilakukan jika seluruh anggota sudah membayar periode ini.
+export function isPeriodFullyPaid(memberCount: number, paidCount: number): boolean {
+  return memberCount > 0 && paidCount >= memberCount;
+}
+
 export function wheelStopAngle(
   segmentIndex: number,
   segmentCount: number,

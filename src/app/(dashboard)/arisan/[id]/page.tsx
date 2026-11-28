@@ -227,7 +227,8 @@ export default function ArisanDetailPage() {
   const currentPeriod = periods.find((p) => p.periodNumber === currentPeriodNumber) || null;
   const candidateMembers = members.filter((m) => !m.hasWon);
   const adminCount = members.filter((m) => m.role === "ADMIN").length;
-  const unpaidCount = currentPeriod ? currentPeriod.payments.filter((p) => !p.isPaid).length : 0;
+  const paidCount = currentPeriod ? currentPeriod.payments.filter((p) => p.isPaid).length : 0;
+  const unpaidCount = currentPeriod ? Math.max(members.length - paidCount, 0) : 0;
   const winnerMember = drawWinnerId ? members.find((m) => m.id === drawWinnerId) : null;
 
   return (
@@ -336,7 +337,7 @@ export default function ArisanDetailPage() {
           {isAdmin && (
             <button
               onClick={handleDraw}
-              disabled={spinning || candidateMembers.length === 0}
+              disabled={spinning || candidateMembers.length === 0 || unpaidCount > 0}
               className="mt-4 w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {spinning ? "Memutar..." : "Putar"}

@@ -10,7 +10,22 @@ import {
   dueDateRangeWIB,
   buildReminderMessage,
   buildPaymentReceivedNotification,
+  isPeriodFullyPaid,
 } from "./arisan";
+
+describe("isPeriodFullyPaid", () => {
+  it("false jika ada anggota yang belum bayar", () => {
+    expect(isPeriodFullyPaid(15, 14)).toBe(false);
+  });
+
+  it("true jika seluruh anggota sudah bayar", () => {
+    expect(isPeriodFullyPaid(15, 15)).toBe(true);
+  });
+
+  it("false jika tidak ada anggota", () => {
+    expect(isPeriodFullyPaid(0, 0)).toBe(false);
+  });
+});
 
 describe("buildPeriodDates", () => {
   it("builds N periods with correct due/draw dates across a year boundary", () => {
