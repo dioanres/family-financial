@@ -20,6 +20,7 @@ import { useState } from "react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/components/notification-bell";
+import { EnablePushButton } from "@/components/enable-push-button";
 import { OneSignalInit } from "@/components/onesignal-init";
 import { PersonalModeProvider } from "@/lib/personal-mode-context";
 import { PersonalModeToggle } from "@/components/personal-mode-toggle";
@@ -86,6 +87,13 @@ export default function DashboardLayout({
   return (
     <PersonalModeProvider>
     <div className="min-h-screen bg-background">
+      {/* Background statis untuk semua menu, di belakang konten */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center"
+        style={{ backgroundImage: "url(/images/header-bg.webp)" }}
+      />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-background/90" />
       <OneSignalInit />
       {/* Mobile Header */}
       <header className="sticky top-0 z-50 flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
@@ -154,6 +162,7 @@ export default function DashboardLayout({
         </nav>
 
         <div className="border-t border-border p-4">
+          <EnablePushButton />
           <button
             onClick={() => signOut({ callbackUrl: "/" })}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
@@ -165,7 +174,7 @@ export default function DashboardLayout({
       </aside>
 
       {/* Main Content */}
-      <main className="lg:ml-64">
+      <main className="relative z-10 lg:ml-64">
         <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8">
           {children}
         </div>
