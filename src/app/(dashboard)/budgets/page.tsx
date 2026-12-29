@@ -15,6 +15,8 @@ interface Budget {
 const defaultForm = { name: "", amount: "", startDate: "", endDate: "", categoryId: "" };
 const defaultExpenseForm = { amount: "", description: "", date: "" };
 
+interface BudgetTx { id: string; amount: number; description: string | null; date: string; categoryId: string | null; }
+
 export default function BudgetsPage() {
   const { isPersonal } = usePersonalMode();
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -36,8 +38,13 @@ export default function BudgetsPage() {
 
   // Transaction list state per budget
   const [expandedBudgetId, setExpandedBudgetId] = useState<string | null>(null);
-  const [budgetTransactions, setBudgetTransactions] = useState<Record<string, { id: string; amount: number; description: string | null; date: string }[]>>({});
+  const [budgetTransactions, setBudgetTransactions] = useState<Record<string, BudgetTx[]>>({});
   const [txLoading, setTxLoading] = useState(false);
+
+  // Edit transaction state
+  const [editingTxId, setEditingTxId] = useState<string | null>(null);
+  const [txEditForm, setTxEditForm] = useState(defaultExpenseForm);
+  const [txEditLoading, setTxEditLoading] = useState(false);
 
 
   function showToast(type: "success" | "error", message: string) {
@@ -169,15 +176,7 @@ export default function BudgetsPage() {
     }
   }
 
-  async function fetchBudgetTransactions(budget: Budget) {
-    if (expandedBudgetId === budget.id) {
-      setExpandedBudgetId(null);
-      return;
-    }
-    setQuickAddBudgetId(null); // close quick-add form
-    setExpandedBudgetId(budget.id);
-    if (budgetTransactions[budget.id]) return; // already fetched
-
+  async function loadBudgetTransactions(budget: Budget) {
     setTxLoading(true);
     try {
       const params = new URLSearchParams();
@@ -190,6 +189,88 @@ export default function BudgetsPage() {
       const data = await res.json();
       setBudgetTransactions(prev => ({ ...prev, [budget.id]: data.transactions || [] }));
     } catch (e) { console.error(e); } finally { setTxLoading(false); }
+  }
+
+  async function fetchBudgetTransactions(budget: Budget) {
+    if (expandedBudgetId === budget.id) {
+      setExpandedBudgetId(null);
+      cancelEditTx();
+      return;
+    }
+    setQuickAddBudgetId(null); // close quick-add form
+    cancelEditTx();
+    setExpandedBudgetId(budget.id);
+    if (budgetTransactions[budget.id]) return; // already fetched
+    await loadBudgetTransactions(budget);
+  }
+
+  // Refresh budget totals and the expanded transaction list after an edit/delete
+  async function refreshAfterTxChange(budget: Budget) {
+    setBudgetTransactions({});
+    fetchBudgets();
+    if (expandedBudgetId === budget.id) await loadBudgetTransactions(budget);
+  }
+
+  function cancelEditTx() {
+    setEditingTxId(null);
+    setTxEditForm(defaultExpenseForm);
+  }
+
+  function startEditTx(tx: BudgetTx) {
+    setEditingTxId(tx.id);
+    setTxEditForm({
+      amount: String(Math.round(tx.amount)),
+      description: tx.description || "",
+      date: new Date(tx.date).toISOString().split("T")[0],
+    });
+  }
+
+  async function handleEditTx(e: React.FormEvent, budget: Budget, tx: BudgetTx) {
+    e.preventDefault();
+    setTxEditLoading(true);
+    try {
+      const res = await fetch(`/api/transactions/${tx.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: parseFloat(txEditForm.amount),
+          type: "EXPENSE",
+          description: txEditForm.description,
+          date: txEditForm.date,
+          // PUT resets categoryId to null when omitted, so always send the current value
+          categoryId: tx.categoryId,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        cancelEditTx();
+        await refreshAfterTxChange(budget);
+        showToast("success", "Pengeluaran berhasil diperbarui");
+      } else {
+        showToast("error", data.error || "Gagal memperbarui pengeluaran");
+      }
+    } catch (e) {
+      showToast("error", "Terjadi kesalahan jaringan");
+    } finally {
+      setTxEditLoading(false);
+    }
+  }
+
+  async function handleDeleteTx(budget: Budget, tx: BudgetTx) {
+    if (!confirm("Hapus pengeluaran ini?")) return;
+    try {
+      const res = await fetch(`/api/transactions/${tx.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        if (editingTxId === tx.id) cancelEditTx();
+        await refreshAfterTxChange(budget);
+        showToast("success", "Pengeluaran berhasil dihapus");
+      } else {
+        showToast("error", data.error || "Gagal menghapus pengeluaran");
+      }
+    } catch (e) {
+      showToast("error", "Terjadi kesalahan jaringan");
+    }
   }
 
   const chartData = useMemo(() => {
@@ -390,15 +471,40 @@ export default function BudgetsPage() {
                   ) : (
                     <div className="space-y-2">
                       <p className="text-xs font-medium text-muted-foreground">📋 {budgetTransactions[item.id]?.length} transaksi</p>
-                      {budgetTransactions[item.id]?.map((tx) => (
-                        <div key={tx.id} className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                          <div className="flex-1 min-w-0">
-                            <p className="truncate font-medium">{tx.description || "Tanpa keterangan"}</p>
-                            <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString("id-ID")}</p>
+                      {budgetTransactions[item.id]?.map((tx) =>
+                        editingTxId === tx.id ? (
+                          <form key={tx.id} onSubmit={(e) => handleEditTx(e, item, tx)} className="rounded-lg border border-primary/30 bg-muted/50 p-3 space-y-3">
+                            <p className="text-sm font-medium text-primary">✏️ Edit Pengeluaran</p>
+                            <div className="flex gap-3">
+                              <div className="flex-1">
+                                <CurrencyInput value={txEditForm.amount} onChange={(digits) => setTxEditForm({ ...txEditForm, amount: digits })} required placeholder="Nominal" />
+                              </div>
+                              <div className="flex-1">
+                                <input type="date" value={txEditForm.date} onChange={(e) => setTxEditForm({ ...txEditForm, date: e.target.value })} required className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                              </div>
+                            </div>
+                            <input type="text" value={txEditForm.description} onChange={(e) => setTxEditForm({ ...txEditForm, description: e.target.value })} placeholder="Keterangan (opsional)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                            <div className="flex gap-2 justify-end">
+                              <button type="button" onClick={cancelEditTx} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Batal</button>
+                              <button type="submit" disabled={txEditLoading} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                                {txEditLoading ? "Menyimpan..." : "Simpan"}
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div key={tx.id} className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                            <div className="flex-1 min-w-0">
+                              <p className="truncate font-medium">{tx.description || "Tanpa keterangan"}</p>
+                              <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString("id-ID")}</p>
+                            </div>
+                            <span className="ml-3 font-semibold text-red-600">{formatCurrency(tx.amount)}</span>
+                            <div className="flex gap-1 ml-2">
+                              <button onClick={() => startEditTx(tx)} aria-label="Edit pengeluaran" className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"><Pencil size={13} /></button>
+                              <button onClick={() => handleDeleteTx(item, tx)} aria-label="Hapus pengeluaran" className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-destructive"><Trash2 size={13} /></button>
+                            </div>
                           </div>
-                          <span className="ml-3 font-semibold text-red-600">{formatCurrency(tx.amount)}</span>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   )}
                 </div>
