@@ -1,6 +1,8 @@
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  // Migrasi memakai koneksi direct: advisory lock Prisma tidak aman lewat pooler (pgbouncer).
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 generator client {
