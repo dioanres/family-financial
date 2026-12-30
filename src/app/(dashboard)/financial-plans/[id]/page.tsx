@@ -8,6 +8,8 @@ import { summarizeFinancialPlan } from "@/lib/financial-plan";
 import { formatCurrency } from "@/lib/utils";
 import { EntryForm } from "@/components/financial-plans/entry-form";
 import { DeleteButton } from "@/components/financial-plans/delete-button";
+import { TargetForm } from "@/components/financial-plans/target-form";
+import { TargetProgress } from "@/components/financial-plans/target-progress";
 import { ArrowLeft, TrendingDown, TrendingUp, Wallet, Receipt } from "lucide-react";
 
 const card = "rounded-[20px] border border-border bg-card p-4 shadow-[0_2px_5px_#29134a04] sm:p-5";
@@ -69,6 +71,17 @@ export default async function FinancialPlanDetailPage({ params }: { params: { id
             </p>
           </article>
         ))}
+      </section>
+
+      <section aria-label="Target nominal" className={`${card} grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]`}>
+        <div>
+          <h2 className="mb-3 text-lg font-extrabold">Progres Target</h2>
+          <TargetProgress targetAmount={plan.targetAmount} balance={totals.balance} />
+        </div>
+        <div>
+          <h2 className="mb-3 text-lg font-extrabold">Atur Target</h2>
+          <TargetForm planId={plan.id} targetAmount={plan.targetAmount} />
+        </div>
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

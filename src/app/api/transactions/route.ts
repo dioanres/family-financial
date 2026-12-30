@@ -42,6 +42,23 @@ export async function GET(req: Request) {
       if (to) where.date.lte = new Date(to + "T23:59:59");
     }
 
+    // Paginasi opsional (dipakai riwayat dengan infinite scroll). Tanpa `limit`, perilaku lama dipertahankan.
+    const limitParam = searchParams.get("limit");
+    if (limitParam !== null) {
+      const limit = Math.min(Math.max(parseInt(limitParam, 10) || 10, 1), 50);
+      const offset = Math.max(parseInt(searchParams.get("offset") || "0", 10) || 0, 0);
+      // Ambil satu data ekstra untuk menentukan apakah masih ada halaman berikutnya.
+      const rows = await prisma.transaction.findMany({
+        where,
+        include: { category: true },
+        orderBy: [{ date: "desc" }, { id: "desc" }],
+        skip: offset,
+        take: limit + 1,
+      });
+      const hasMore = rows.length > limit;
+      return NextResponse.json({ transactions: rows.slice(0, limit), hasMore });
+    }
+
     const transactions = await prisma.transaction.findMany({
       where,
       include: { category: true },

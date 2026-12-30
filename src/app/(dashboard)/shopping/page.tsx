@@ -64,9 +64,9 @@ export default function ShoppingPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <div><h1 className="text-2xl font-bold tracking-tight">Belanja</h1><p className="text-muted-foreground mt-1">Daftar belanja keluarga</p></div>
-        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
+        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
       </div>
 
       {showForm && (
@@ -79,14 +79,14 @@ export default function ShoppingPage() {
                 <div className="flex-1"><label className="text-sm font-medium">Jumlah</label><input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} min="1" className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
                 <div className="flex-1"><label className="text-sm font-medium">Satuan</label><input type="text" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="kg, liter, pcs" className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
               </div>
-              <button type="submit" className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Tambah</button>
+              <button type="submit" className="w-full min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Tambah</button>
             </form>
           </div>
         </div>
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-xl border bg-card p-8 text-center"><div className="text-4xl mb-3">🛒</div><h3 className="text-lg font-semibold">Daftar belanja kosong</h3><p className="mt-2 text-sm text-muted-foreground">Tambahkan item yang perlu dibeli.</p></div>
+        <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center"><div className="text-4xl mb-3">🛒</div><h3 className="text-lg font-semibold">Daftar belanja kosong</h3><p className="mt-2 text-sm text-muted-foreground">Tambahkan item yang perlu dibeli.</p></div>
       ) : (
         <>
           {unbought.length > 0 && (
@@ -94,7 +94,7 @@ export default function ShoppingPage() {
               <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Perlu Dibeli ({unbought.length})</h2>
               <div className="space-y-2">
                 {unbought.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3 rounded-xl border bg-card p-4">
+                  <div key={item.id} className="flex items-center gap-3 rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-4">
                     <button onClick={() => toggleBought(item)} className="rounded-lg border-2 p-1.5 hover:bg-accent"><div className="w-4 h-4" /></button>
                     <div className="flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.quantity} {item.unit || "pcs"}</p></div>
                     <button onClick={() => handleDelete(item.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-destructive"><Trash2 size={14} /></button>
@@ -108,7 +108,7 @@ export default function ShoppingPage() {
               <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Sudah Dibeli ({bought.length})</h2>
               <div className="space-y-2">
                 {bought.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 opacity-60">
+                  <div key={item.id} className="flex items-center gap-3 rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-4 opacity-60">
                     <button onClick={() => toggleBought(item)} className="rounded-lg bg-emerald-100 p-1.5"><Check size={16} className="text-emerald-600" /></button>
                     <div className="flex-1"><p className="text-sm font-medium line-through">{item.name}</p><p className="text-xs text-muted-foreground">{item.quantity} {item.unit || "pcs"}</p></div>
                     <button onClick={() => handleDelete(item.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-destructive"><Trash2 size={14} /></button>

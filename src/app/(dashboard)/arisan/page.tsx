@@ -124,18 +124,18 @@ export default function ArisanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <h1 className="text-2xl font-bold text-foreground">Arisan</h1>
         <div className="flex gap-2">
           <button
             onClick={() => setShowJoinForm(true)}
-            className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors"
+            className="inline-flex min-h-11 items-center rounded-[11px] border border-[#d9c9f5] bg-white px-4 text-sm font-bold text-primary shadow-[0_2px_5px_#29134a0d] transition-colors hover:bg-secondary"
           >
             Join Arisan
           </button>
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            className="flex items-center gap-1.5 min-h-11 rounded-[11px] bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity"
           >
             <Plus size={16} />
             Buat Arisan
@@ -274,7 +274,7 @@ export default function ArisanPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="w-full min-h-11 rounded-[11px] bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 Simpan
               </button>
@@ -305,7 +305,7 @@ export default function ArisanPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="w-full min-h-11 rounded-[11px] bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 Join
               </button>

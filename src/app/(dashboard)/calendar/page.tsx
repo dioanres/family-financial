@@ -67,9 +67,9 @@ export default function CalendarPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <div><h1 className="text-2xl font-bold tracking-tight">Kalender</h1><p className="text-muted-foreground mt-1">Agenda dan jadwal keluarga</p></div>
-        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
+        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
       </div>
 
       {showForm && (
@@ -84,18 +84,18 @@ export default function CalendarPage() {
                 <div className="flex-1"><label className="text-sm font-medium">Selesai</label><input type="datetime-local" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
               </div>
               <div><label className="text-sm font-medium">Lokasi</label><input type="text" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Tempat acara" className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
-              <button type="submit" className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simpan</button>
+              <button type="submit" className="w-full min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Simpan</button>
             </form>
           </div>
         </div>
       )}
 
       {events.length === 0 ? (
-        <div className="rounded-xl border bg-card p-8 text-center"><div className="text-4xl mb-3">📅</div><h3 className="text-lg font-semibold">Belum ada acara</h3><p className="mt-2 text-sm text-muted-foreground">Tambahkan acara dan jadwal keluarga Anda.</p></div>
+        <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center"><div className="text-4xl mb-3">📅</div><h3 className="text-lg font-semibold">Belum ada acara</h3><p className="mt-2 text-sm text-muted-foreground">Tambahkan acara dan jadwal keluarga Anda.</p></div>
       ) : (
         <div className="space-y-3">
           {events.map((event) => (
-            <div key={event.id} className="rounded-xl border bg-card p-5">
+            <div key={event.id} className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-5">
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="text-base font-semibold">{event.title}</h3>
