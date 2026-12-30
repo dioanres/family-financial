@@ -64,6 +64,13 @@ export default function DashboardLayout({
   return (
     <PersonalModeProvider>
       <div className="min-h-screen bg-background text-foreground">
+        {/* Background statis untuk semua menu, di belakang konten */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center"
+          style={{ backgroundImage: "url(/images/header-bg.webp)" }}
+        />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-background/90" />
         <OneSignalInit />
 
         {/* Sidebar desktop */}
@@ -125,7 +132,7 @@ export default function DashboardLayout({
             </div>
           </header>
 
-          <main className="mx-auto max-w-[1200px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 sm:pt-7 lg:pb-10 xl:px-8">
+          <main className="relative z-10 mx-auto max-w-[1200px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 sm:pt-7 lg:pb-10 xl:px-8">
             {children}
           </main>
         </div>
