@@ -1,0 +1,10 @@
+{
+  "description": "Manage family finances with income and expense tracking, budgeting, financial planning, rotating savings groups, and family invitations in one responsive app.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

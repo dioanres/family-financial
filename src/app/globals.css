@@ -4,26 +4,27 @@
 
 @layer base {
   :root {
-    --background: 40 33% 98%;
-    --foreground: 20 14% 12%;
+    /* Palet "new-design": ungu keluarga dengan latar hampir putih */
+    --background: 260 40% 98%;
+    --foreground: 265 37% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 20 14% 12%;
+    --card-foreground: 265 37% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 20 14% 12%;
-    --primary: 24 80% 50%;
-    --primary-foreground: 40 33% 98%;
-    --secondary: 40 20% 94%;
-    --secondary-foreground: 20 14% 12%;
-    --muted: 40 20% 94%;
-    --muted-foreground: 20 8% 50%;
-    --accent: 24 30% 92%;
-    --accent-foreground: 20 14% 12%;
-    --destructive: 0 84% 60%;
+    --popover-foreground: 265 37% 16%;
+    --primary: 261 63% 54%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 265 100% 98%;
+    --secondary-foreground: 265 37% 16%;
+    --muted: 265 100% 98%;
+    --muted-foreground: 262 14% 40%;
+    --accent: 262 100% 96%;
+    --accent-foreground: 261 50% 42%;
+    --destructive: 350 60% 50%;
     --destructive-foreground: 0 0% 98%;
-    --border: 40 20% 88%;
-    --input: 40 20% 88%;
-    --ring: 24 80% 50%;
-    --radius: 0.75rem;
+    --border: 265 30% 92%;
+    --input: 265 30% 88%;
+    --ring: 261 63% 54%;
+    --radius: 1rem;
   }
 }
 
