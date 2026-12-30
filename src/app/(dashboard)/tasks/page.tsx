@@ -85,12 +85,12 @@ export default function TasksPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Tugas</h1>
           <p className="text-muted-foreground mt-1">Kelola tugas rumah tangga</p>
         </div>
-        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">
           <Plus size={16} /> Tambah
         </button>
       </div>
@@ -123,14 +123,14 @@ export default function TasksPage() {
                 <label className="text-sm font-medium">Batas Waktu</label>
                 <input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
               </div>
-              <button type="submit" className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simpan</button>
+              <button type="submit" className="w-full min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Simpan</button>
             </form>
           </div>
         </div>
       )}
 
       {tasks.length === 0 ? (
-        <div className="rounded-xl border bg-card p-8 text-center">
+        <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center">
           <div className="text-4xl mb-3">✅</div>
           <h3 className="text-lg font-semibold">Belum ada tugas</h3>
           <p className="mt-2 text-sm text-muted-foreground">Tambahkan tugas untuk mengelola pekerjaan rumah tangga.</p>
@@ -138,7 +138,7 @@ export default function TasksPage() {
       ) : (
         <div className="space-y-2">
           {tasks.map((task) => (
-            <div key={task.id} className={`flex items-center gap-3 rounded-xl border bg-card p-4 ${task.status === "COMPLETED" ? "opacity-60" : ""}`}>
+            <div key={task.id} className={`flex items-center gap-3 rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-4 ${task.status === "COMPLETED" ? "opacity-60" : ""}`}>
               <button onClick={() => toggleStatus(task)} className="rounded-lg border-2 p-1.5 hover:bg-accent transition-colors">
                 {statusIcon(task.status)}
               </button>

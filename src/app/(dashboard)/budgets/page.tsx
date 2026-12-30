@@ -301,12 +301,12 @@ export default function BudgetsPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Budget</h1>
           <p className="text-muted-foreground mt-1">Kelola anggaran pengeluaran keluarga</p>
         </div>
-        <button onClick={openAdd} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
+        <button onClick={openAdd} className="inline-flex items-center gap-2 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"><Plus size={16} /> Tambah</button>
       </div>
 
       {/* Month selector */}
@@ -319,15 +319,15 @@ export default function BudgetsPage() {
       {/* Summary cards */}
       {budgets.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-5">
             <p className="text-sm text-muted-foreground">Total Budget</p>
             <p className="text-2xl font-bold mt-1">{formatCurrency(budgets.reduce((s, b) => s + b.amount, 0))}</p>
           </div>
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-5">
             <p className="text-sm text-muted-foreground">Total Terpakai</p>
             <p className="text-2xl font-bold mt-1 text-orange-600">{formatCurrency(budgets.reduce((s, b) => s + b.spent, 0))}</p>
           </div>
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-5">
             <p className="text-sm text-muted-foreground">Sisa Budget</p>
             <p className="text-2xl font-bold mt-1 text-emerald-600">{formatCurrency(budgets.reduce((s, b) => s + (b.amount - b.spent), 0))}</p>
           </div>
@@ -336,7 +336,7 @@ export default function BudgetsPage() {
 
       {/* Bar chart */}
       {chartData.length > 0 && (
-        <div className="rounded-xl border bg-card p-6">
+        <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-6">
           <h2 className="text-lg font-semibold mb-4">📊 Budget vs Aktual</h2>
           <div className="space-y-4">
             {chartData.map((item) => (
@@ -406,7 +406,7 @@ export default function BudgetsPage() {
                   <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} required className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                 </div>
               </div>
-              <button type="submit" className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Simpan</button>
+              <button type="submit" className="w-full min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Simpan</button>
             </form>
           </div>
         </div>
@@ -416,7 +416,7 @@ export default function BudgetsPage() {
 
       {/* Budget list */}
       {budgets.length === 0 ? (
-        <div className="rounded-xl border bg-card p-8 text-center">
+        <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center">
           <div className="text-4xl mb-3">🎯</div>
           <h3 className="text-lg font-semibold">Belum ada budget</h3>
           <p className="mt-2 text-sm text-muted-foreground">Buat budget untuk mengontrol pengeluaran bulanan Anda.</p>
@@ -424,7 +424,7 @@ export default function BudgetsPage() {
       ) : (
         <div className="space-y-3">
           {chartData.map((item) => (
-            <div key={item.id} className="rounded-xl border bg-card p-5">
+            <div key={item.id} className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-5">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
@@ -486,7 +486,7 @@ export default function BudgetsPage() {
                             <input type="text" value={txEditForm.description} onChange={(e) => setTxEditForm({ ...txEditForm, description: e.target.value })} placeholder="Keterangan (opsional)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                             <div className="flex gap-2 justify-end">
                               <button type="button" onClick={cancelEditTx} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Batal</button>
-                              <button type="submit" disabled={txEditLoading} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                              <button type="submit" disabled={txEditLoading} className="min-h-11 rounded-[11px] bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                                 {txEditLoading ? "Menyimpan..." : "Simpan"}
                               </button>
                             </div>
