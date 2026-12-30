@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, X, Pencil, Download, Filter, AlertCircle, CheckCircle } from "lucide-react";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, X, Pencil, Download, Filter, AlertCircle, CheckCircle, PiggyBank, ArrowRight } from "lucide-react";
 import { usePersonalMode } from "@/lib/personal-mode-context";
 
 interface Transaction {
@@ -150,6 +151,19 @@ export default function FinancePage() {
           </button>
         </div>
       </div>
+
+      {!isPersonal && (
+        <Link href="/financial-plans" className="group flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-accent min-h-11">
+          <div className="rounded-lg bg-primary/10 p-2"><PiggyBank size={16} className="text-primary" /></div>
+          <div className="flex-1">
+            <p className="text-sm font-medium">Fitur baru: Rencana Keuangan</p>
+            <p className="text-xs text-muted-foreground">Susun rencana pemasukan dan pengeluaran, lalu lihat total-nya.</p>
+          </div>
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+            Buka <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-5">

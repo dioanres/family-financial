@@ -48,6 +48,30 @@ model Budget {
   user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model FinancialPlan {
+  id          String               @id @default(cuid())
+  name        String
+  description String?
+  familyId    String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  family      Family               @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  entries     FinancialPlanEntry[]
+}
+
+model FinancialPlanEntry {
+  id          String        @id @default(cuid())
+  planId      String
+  type        String        // INCOME, EXPENSE
+  amount      Float
+  description String
+  date        DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+  plan        FinancialPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+}
+
 model Family {
   id          String         @id @default(cuid())
   name        String
@@ -62,6 +86,7 @@ model Family {
   tasks       Task[]
   shoppingItems ShoppingItem[]
   events      CalendarEvent[]
+  financialPlans FinancialPlan[]
 }
 
 enum FamilyRole {
