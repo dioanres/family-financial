@@ -57,3 +57,24 @@ export function parseTargetAmount(value: unknown): { ok: true; value: number | n
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false };
   return { ok: true, value: amount };
 }
+
+export interface FinancialPlanEntryInput {
+  type: FinancialPlanEntryType;
+  amount: number;
+  description: string;
+  date: Date;
+}
+
+// Validasi catatan pemasukan/pengeluaran dari body request (dipakai buat dan ubah catatan).
+export function parseEntryInput(body: Record<string, unknown>): { ok: true; value: FinancialPlanEntryInput } | { ok: false; error: string } {
+  const amount = Number(body.amount);
+  const description = typeof body.description === "string" ? body.description.trim() : "";
+  const date = typeof body.date === "string" && body.date ? new Date(`${body.date}T12:00:00`) : new Date();
+
+  if (!isEntryType(body.type)) return { ok: false, error: "Jenis harus pemasukan atau pengeluaran" };
+  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: "Nominal harus lebih dari 0" };
+  if (!description) return { ok: false, error: "Keterangan wajib diisi" };
+  if (description.length > 120) return { ok: false, error: "Keterangan maksimal 120 karakter" };
+  if (Number.isNaN(date.getTime())) return { ok: false, error: "Tanggal tidak valid" };
+  return { ok: true, value: { type: body.type, amount, description, date } };
+}

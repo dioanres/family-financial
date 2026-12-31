@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getArisanMembership } from "@/lib/arisan-access";
 import { getCurrentPeriod, calcPot, DESCRIPTION_MAX_LENGTH, normalizeDescription } from "@/lib/arisan";
+import { richTextLength } from "@/lib/rich-text";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -107,7 +108,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (body.description != null && typeof body.description !== "string") {
         return NextResponse.json({ error: "Deskripsi tidak valid" }, { status: 400 });
       }
-      if (typeof body.description === "string" && body.description.trim().length > DESCRIPTION_MAX_LENGTH) {
+      if (typeof body.description === "string" && richTextLength(body.description) > DESCRIPTION_MAX_LENGTH) {
         return NextResponse.json(
           { error: `Deskripsi maksimal ${DESCRIPTION_MAX_LENGTH} karakter` },
           { status: 400 }
