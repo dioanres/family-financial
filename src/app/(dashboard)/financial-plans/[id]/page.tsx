@@ -7,10 +7,11 @@ import { getUserAndFamilyId } from "@/lib/family";
 import { summarizeFinancialPlan } from "@/lib/financial-plan";
 import { formatCurrency } from "@/lib/utils";
 import { EntryForm } from "@/components/financial-plans/entry-form";
+import { EntryRow } from "@/components/financial-plans/entry-row";
 import { DeleteButton } from "@/components/financial-plans/delete-button";
 import { TargetForm } from "@/components/financial-plans/target-form";
 import { TargetProgress } from "@/components/financial-plans/target-progress";
-import { ArrowLeft, TrendingDown, TrendingUp, Wallet, Receipt } from "lucide-react";
+import { ArrowLeft, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 const card = "rounded-[20px] border border-border bg-card p-4 shadow-[0_2px_5px_#29134a04] sm:p-5";
 
@@ -99,31 +100,20 @@ export default async function FinancialPlanDetailPage({ params }: { params: { id
             <p className="py-8 text-center text-sm text-muted-foreground">Belum ada catatan. Tambahkan pemasukan atau pengeluaran pertama.</p>
           ) : (
             <div className="divide-y divide-[#f0edf5]">
-              {plan.entries.map((entry) => {
-                const isIncome = entry.type === "INCOME";
-                return (
-                  <div key={entry.id} className="flex items-center gap-3 py-3">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${isIncome ? "bg-[#def5ec] text-[#256757]" : "bg-[#fce9ec] text-[#a03d56]"}`}>
-                      <Receipt size={18} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-bold">{entry.description}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {isIncome ? "Pemasukan" : "Pengeluaran"} · {entry.date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-                      </p>
-                    </div>
-                    <span className={`shrink-0 text-sm font-bold tabular-nums ${isIncome ? "text-[#247358]" : "text-[#352642]"}`}>
-                      {isIncome ? "+" : "−"}
-                      {formatCurrency(entry.amount)}
-                    </span>
-                    <DeleteButton
-                      url={`/api/financial-plans/${plan.id}/entries/${entry.id}`}
-                      label={`Hapus catatan ${entry.description}`}
-                      confirmMessage={`Hapus catatan "${entry.description}"?`}
-                    />
-                  </div>
-                );
-              })}
+              {plan.entries.map((entry) => (
+                <EntryRow
+                  key={entry.id}
+                  planId={plan.id}
+                  entry={{
+                    id: entry.id,
+                    type: entry.type === "INCOME" ? "INCOME" : "EXPENSE",
+                    amount: entry.amount,
+                    description: entry.description,
+                    dateInput: entry.date.toLocaleDateString("sv-SE"),
+                    dateLabel: entry.date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
+                  }}
+                />
+              ))}
             </div>
           )}
         </section>
