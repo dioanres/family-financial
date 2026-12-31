@@ -1,3 +1,4 @@
+import { richTextToPlain } from "@/lib/rich-text";
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 export function buildPeriodDates(
@@ -51,9 +52,10 @@ export function calcPot(amount: number, memberCount: number): number {
 export const DESCRIPTION_MAX_LENGTH = 500;
 
 // Deskripsi kosong disimpan sebagai null.
+// Deskripsi yang hanya berisi tag kosong dari editor (mis. "<p></p>") dianggap kosong.
 export function normalizeDescription(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
-  return trimmed === "" ? null : trimmed;
+  return trimmed === "" || richTextToPlain(trimmed) === "" ? null : trimmed;
 }
 
 // Kocokan hanya boleh dilakukan jika seluruh anggota sudah membayar periode ini.

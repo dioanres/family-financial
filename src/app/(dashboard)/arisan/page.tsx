@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { richTextToPlain } from "@/lib/rich-text";
 import { Plus, Users, X, BellRing } from "lucide-react";
 
 interface ArisanSummary {
@@ -178,7 +180,7 @@ export default function ArisanPage() {
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{statusLabel[a.status]}</p>
               {a.description && (
-                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
+                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{richTextToPlain(a.description)}</p>
               )}
               <p className="mt-2 text-sm text-foreground">{formatCurrency(a.contributionAmount)} / bulan</p>
               <p className="mt-1 text-xs text-muted-foreground">{a.memberCount} anggota</p>
@@ -215,12 +217,11 @@ export default function ArisanPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">Deskripsi (opsional)</label>
-                <textarea
-                  rows={3}
-                  maxLength={500}
+                <RichTextEditor
                   value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  onChange={(html) => setForm({ ...form, description: html })}
+                  maxLength={500}
+                  placeholder="Deskripsi arisan"
                 />
               </div>
               <div>
