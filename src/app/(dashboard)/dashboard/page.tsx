@@ -8,6 +8,7 @@ import { getBudgetRowsForMonth } from "@/lib/budget-summary";
 import { FamilyOnly } from "@/components/dashboard/mode-aware";
 import { PersonalSummary } from "@/components/dashboard/personal-summary";
 import { MonthFilter } from "@/components/dashboard/month-filter";
+import { SavingsTotalCard } from "@/components/dashboard/savings-total-card";
 import { CashFlowChart, groupByWeek } from "@/components/dashboard/cash-flow-chart";
 import {
   Wallet,
@@ -140,6 +141,10 @@ export default async function DashboardPage({
         </div>
 
         <PersonalSummary month={month} monthLabel={monthLabel} />
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:gap-4">
+          <SavingsTotalCard />
+        </div>
 
         <FamilyOnly>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:gap-4">
