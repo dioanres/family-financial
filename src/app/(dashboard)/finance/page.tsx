@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -13,18 +13,25 @@ interface Transaction {
 }
 interface Category { id: string; name: string; icon: string | null; color: string | null; }
 
+const PAGE_SIZE = 10;
+
 const defaultForm = { amount: "", type: "EXPENSE", description: "", date: new Date().toISOString().split("T")[0], categoryId: "" };
 
 export default function FinancePage() {
   const { isPersonal } = usePersonalMode();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [totals, setTotals] = useState({ income: 0, expense: 0 });
   const [categories, setCategories] = useState<Category[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(defaultForm);
   const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const requestId = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [filters, setFilters] = useState({ type: "", categoryId: "", from: "", to: "" });
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   function showToast(type: "success" | "error", message: string) {
@@ -42,18 +49,55 @@ export default function FinancePage() {
     } catch (e) { console.error(e); }
   }
 
-  async function fetchFiltered() {
-    try {
-      const params = new URLSearchParams();
-      if (filters.type) params.set("type", filters.type);
-      if (filters.categoryId) params.set("categoryId", filters.categoryId);
-      if (filters.from) params.set("from", filters.from);
-      if (filters.to) params.set("to", filters.to);
-      params.set("personal", String(isPersonal));
-      const res = await fetch(`/api/transactions?${params}`);
-      setTransactions((await res.json()).transactions || []);
-    } catch (e) { console.error(e); } finally { setLoading(false); }
+  async function fetchPage(offset: number): Promise<{ transactions?: Transaction[]; hasMore?: boolean; totals?: { income: number; expense: number } }> {
+    const params = new URLSearchParams();
+    if (filters.type) params.set("type", filters.type);
+    if (filters.categoryId) params.set("categoryId", filters.categoryId);
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+    params.set("personal", String(isPersonal));
+    params.set("limit", String(PAGE_SIZE));
+    params.set("offset", String(offset));
+    const res = await fetch(`/api/transactions?${params}`);
+    return await res.json();
   }
+
+  // Muat ulang dari halaman pertama (saat filter berubah atau data disimpan/dihapus).
+  async function fetchFiltered() {
+    const id = ++requestId.current;
+    try {
+      const data = await fetchPage(0);
+      if (id !== requestId.current) return;
+      setTransactions(data.transactions || []);
+      setHasMore(Boolean(data.hasMore));
+      if (data.totals) setTotals(data.totals);
+    } catch (e) { console.error(e); } finally { if (id === requestId.current) setLoading(false); }
+  }
+
+  // Muat halaman berikutnya untuk infinite scroll.
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    const id = requestId.current;
+    setLoadingMore(true);
+    try {
+      const data = await fetchPage(transactions.length);
+      if (id !== requestId.current) return;
+      setTransactions(prev => [...prev, ...(data.transactions || [])]);
+      setHasMore(Boolean(data.hasMore));
+    } catch (e) { console.error(e); } finally { setLoadingMore(false); }
+  }
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0]?.isIntersecting) loadMore(); },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, loadingMore, transactions.length]);
 
   function openAdd() { setEditingId(null); setForm(defaultForm); setShowForm(true); }
   function openEdit(t: Transaction) {
@@ -107,23 +151,9 @@ export default function FinancePage() {
     a.click(); URL.revokeObjectURL(url);
   }
 
-  const totalIncome = transactions.filter(t => t.type === "INCOME").reduce((s, t) => s + t.amount, 0);
-  const totalExpense = transactions.filter(t => t.type === "EXPENSE").reduce((s, t) => s + t.amount, 0);
-  const balance = totalIncome - totalExpense;
-
-  const categoryChart = useMemo(() => {
-    const map = new Map<string, { name: string; icon: string; color: string; total: number }>();
-    transactions.filter(t => t.type === "EXPENSE" && t.category).forEach(t => {
-      const key = t.categoryId!;
-      const prev = map.get(key);
-      if (prev) { prev.total += t.amount; } else { map.set(key, { name: t.category!.name, icon: t.category!.icon || "", color: t.category!.color || "#6b7280", total: t.amount }); }
-    });
-    const arr = Array.from(map.values()).sort((a, b) => b.total - a.total);
-    const max = arr[0]?.total || 1;
-    return arr.map(c => ({ ...c, pct: Math.round((c.total / max) * 100) }));
-  }, [transactions]);
-
   const hasActiveFilters = filters.type || filters.categoryId || filters.from || filters.to;
+
+  const balance = totals.income - totals.expense;
 
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="text-muted-foreground">Memuat...</div></div>;
 
@@ -137,59 +167,48 @@ export default function FinancePage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Keuangan</h1>
           <p className="text-muted-foreground mt-1">Kelola pemasukan dan pengeluaran</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={exportCSV} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium hover:bg-accent">
+          <button onClick={exportCSV} className="inline-flex min-h-11 items-center gap-2 rounded-[11px] border border-border bg-white px-3 py-2.5 text-sm font-semibold hover:bg-secondary">
             <Download size={16} /> CSV
           </button>
-          <button onClick={openAdd} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          <button onClick={openAdd} className="inline-flex min-h-11 items-center gap-2 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_4px_8px_#7746cf29] hover:bg-primary/90">
             <Plus size={16} /> Tambah
           </button>
         </div>
       </div>
 
       {!isPersonal && (
-        <Link href="/financial-plans" className="group flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-accent min-h-11">
-          <div className="rounded-lg bg-primary/10 p-2"><PiggyBank size={16} className="text-primary" /></div>
-          <div className="flex-1">
-            <p className="text-sm font-medium">Fitur baru: Rencana Keuangan</p>
-            <p className="text-xs text-muted-foreground">Susun rencana pemasukan dan pengeluaran, lalu lihat total-nya.</p>
+        <Link href="/financial-plans" className="group flex items-center gap-3 rounded-[20px] border border-border bg-card p-4 shadow-[0_2px_5px_#29134a04] transition-shadow hover:shadow-md sm:p-5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent text-primary sm:size-10">
+            <PiggyBank size={19} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-[#574966]">Fitur baru: Rencana Keuangan</p>
+            <p className="mt-1 text-sm text-muted-foreground">Susun rencana pemasukan dan pengeluaran, lalu lihat total-nya.</p>
           </div>
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary">
             Buka <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Saldo</span>
-            <div className="rounded-lg bg-primary/10 p-2"><Wallet size={16} className="text-primary" /></div>
-          </div>
-          <p className={`mt-2 text-xl font-bold ${balance >= 0 ? "text-emerald-600" : "text-destructive"}`}>{formatCurrency(balance)}</p>
+      <div className="rounded-[20px] border border-[#eae6f2] bg-white p-5 shadow-[0_2px_5px_#29134a04]">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">Saldo</span>
+          <div className="rounded-lg bg-primary/10 p-2"><Wallet size={16} className="text-primary" /></div>
         </div>
-        <div className="rounded-xl border bg-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Pemasukan</span>
-            <div className="rounded-lg bg-emerald-50 p-2"><TrendingUp size={16} className="text-emerald-600" /></div>
-          </div>
-          <p className="mt-2 text-xl font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Pengeluaran</span>
-            <div className="rounded-lg bg-orange-50 p-2"><TrendingDown size={16} className="text-orange-600" /></div>
-          </div>
-          <p className="mt-2 text-xl font-bold text-orange-600">{formatCurrency(totalExpense)}</p>
-        </div>
+        <p className={`mt-2 text-xl font-bold ${balance >= 0 ? "text-emerald-600" : "text-destructive"}`}>{formatCurrency(balance)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Pemasukan {formatCurrency(totals.income)} · Pengeluaran {formatCurrency(totals.expense)}
+        </p>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04]">
         <button onClick={() => setShowFilters(!showFilters)} className="flex w-full items-center gap-2 p-4 text-sm font-medium">
           <Filter size={16} /> Filter {hasActiveFilters && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">Aktif</span>}
         </button>
@@ -227,25 +246,6 @@ export default function FinancePage() {
         )}
       </div>
 
-      {categoryChart.length > 0 && (
-        <div className="rounded-xl border bg-card p-6">
-          <h2 className="mb-4 text-lg font-semibold">Pengeluaran per Kategori</h2>
-          <div className="space-y-3">
-            {categoryChart.map(c => (
-              <div key={c.name} className="space-y-1">
-                <div className="flex items-center justify-between text-sm">
-                  <span>{c.icon} {c.name}</span>
-                  <span className="font-medium">{formatCurrency(c.total)}</span>
-                </div>
-                <div className="h-2.5 rounded-full bg-accent overflow-hidden">
-                  <div className="h-full rounded-full transition-all" style={{ width: `${c.pct}%`, backgroundColor: c.color }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-xl bg-card p-6 mx-4">
@@ -277,7 +277,7 @@ export default function FinancePage() {
                 <label className="text-sm font-medium">Tanggal</label>
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
               </div>
-              <button type="submit" className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">{editingId ? "Simpan Perubahan" : "Simpan"}</button>
+              <button type="submit" className="w-full min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">{editingId ? "Simpan Perubahan" : "Simpan"}</button>
             </form>
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function FinancePage() {
       <div>
         <h2 className="mb-4 text-lg font-semibold">Riwayat Transaksi ({transactions.length})</h2>
         {transactions.length === 0 ? (
-          <div className="rounded-xl border bg-card p-8 text-center">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center">
             <div className="text-4xl mb-3">{hasActiveFilters ? "🔍" : "💸"}</div>
             <h3 className="text-lg font-semibold">{hasActiveFilters ? "Tidak ada transaksi ditemukan" : "Belum ada transaksi"}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{hasActiveFilters ? "Coba ubah filter pencarian." : "Mulai catat pemasukan dan pengeluaran Anda."}</p>
@@ -294,7 +294,7 @@ export default function FinancePage() {
         ) : (
           <div className="space-y-2">
             {transactions.map((t) => (
-              <div key={t.id} className="group flex items-center justify-between rounded-xl border bg-card p-4">
+              <div key={t.id} className="group flex items-center justify-between rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-4">
                 <div className="flex items-center gap-3">
                   <div className={`rounded-lg p-2 ${t.type === "INCOME" ? "bg-emerald-50" : "bg-orange-50"}`}>
                     {t.type === "INCOME" ? <TrendingUp size={16} className="text-emerald-600" /> : <TrendingDown size={16} className="text-orange-600" />}
@@ -322,6 +322,11 @@ export default function FinancePage() {
                 </div>
               </div>
             ))}
+            {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-1" />}
+            {loadingMore && <p role="status" className="py-3 text-center text-sm text-muted-foreground">Memuat lebih banyak...</p>}
+            {!hasMore && transactions.length > PAGE_SIZE && (
+              <p className="py-3 text-center text-sm text-muted-foreground">Semua transaksi sudah ditampilkan.</p>
+            )}
           </div>
         )}
       </div>

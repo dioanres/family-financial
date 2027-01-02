@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 export function CreatePlanForm() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [target, setTarget] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -20,7 +22,7 @@ export function CreatePlanForm() {
       const res = await fetch("/api/financial-plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description }),
+        body: JSON.stringify({ name, description, targetAmount: target }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -29,6 +31,7 @@ export function CreatePlanForm() {
       }
       setName("");
       setDescription("");
+      setTarget("");
       setOpen(false);
       router.push(`/financial-plans/${data.plan.id}`);
       router.refresh();
@@ -76,6 +79,10 @@ export function CreatePlanForm() {
           className="rounded-xl border border-input bg-white px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </label>
+      <div className="grid gap-1 text-sm font-bold">
+        <span>Target nominal <span className="font-normal text-muted-foreground">(opsional)</span></span>
+        <CurrencyInput value={target} onChange={setTarget} placeholder="Misal 10.000.000" />
+      </div>
       <div className="flex flex-wrap justify-end gap-2">
         <button
           type="button"

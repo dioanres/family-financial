@@ -42,6 +42,40 @@ export async function GET(req: Request) {
       if (to) where.date.lte = new Date(to + "T23:59:59");
     }
 
+    // Paginasi opsional (dipakai riwayat dengan infinite scroll). Tanpa `limit`, perilaku lama dipertahankan.
+    const limitParam = searchParams.get("limit");
+    if (limitParam !== null) {
+      const limit = Math.min(Math.max(parseInt(limitParam, 10) || 10, 1), 50);
+      const offset = Math.max(parseInt(searchParams.get("offset") || "0", 10) || 0, 0);
+      // Ambil satu data ekstra untuk menentukan apakah masih ada halaman berikutnya.
+      const rows = await prisma.transaction.findMany({
+        where,
+        include: { category: true },
+        orderBy: [{ date: "desc" }, { id: "desc" }],
+        skip: offset,
+        take: limit + 1,
+      });
+      const hasMore = rows.length > limit;
+
+      // Total dihitung di server atas seluruh data yang cocok filter (bukan hanya halaman ini).
+      // Hanya dikirim di halaman pertama agar halaman berikutnya tidak menjalankan query tambahan.
+      let totals: { income: number; expense: number } | undefined;
+      if (offset === 0) {
+        const grouped = await prisma.transaction.groupBy({
+          by: ["type"],
+          where,
+          _sum: { amount: true },
+        });
+        totals = { income: 0, expense: 0 };
+        for (const g of grouped) {
+          if (g.type === "INCOME") totals.income = g._sum.amount ?? 0;
+          if (g.type === "EXPENSE") totals.expense = g._sum.amount ?? 0;
+        }
+      }
+
+      return NextResponse.json({ transactions: rows.slice(0, limit), hasMore, ...(totals && { totals }) });
+    }
+
     const transactions = await prisma.transaction.findMany({
       where,
       include: { category: true },

@@ -6,6 +6,7 @@ import { getUserAndFamilyId } from "@/lib/family";
 import { summarizeFinancialPlan } from "@/lib/financial-plan";
 import { formatCurrency } from "@/lib/utils";
 import { CreatePlanForm } from "@/components/financial-plans/create-plan-form";
+import { TargetProgress } from "@/components/financial-plans/target-progress";
 import { ArrowRight, PiggyBank } from "lucide-react";
 
 const card = "rounded-[20px] border border-border bg-card p-4 shadow-[0_2px_5px_#29134a04] sm:p-5";
@@ -81,6 +82,9 @@ export default async function FinancialPlansPage() {
                     </dd>
                   </div>
                 </dl>
+                <div className="mt-4">
+                  <TargetProgress targetAmount={plan.targetAmount} balance={totals.balance} />
+                </div>
               </Link>
             );
           })}

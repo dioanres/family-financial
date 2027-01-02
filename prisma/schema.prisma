@@ -54,6 +54,7 @@ model FinancialPlan {
   id          String               @id @default(cuid())
   name        String
   description String?
+  targetAmount Float?
   familyId    String
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt

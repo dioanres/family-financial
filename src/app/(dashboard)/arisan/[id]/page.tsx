@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 import { SpinWheel } from "@/components/arisan/spin-wheel";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { RichTextContent } from "@/components/ui/rich-text-content";
 import { Copy, RefreshCw, UserMinus, Check, ShieldCheck, ShieldOff, Pencil, X } from "lucide-react";
 
 interface Member {
@@ -288,7 +290,7 @@ export default function ArisanDetailPage() {
           </div>
         </div>
         {arisan.description && (
-          <p className="mt-2 whitespace-pre-line text-sm text-foreground">{arisan.description}</p>
+          <RichTextContent value={arisan.description} className="mt-2 text-sm text-foreground" />
         )}
         <p className="mt-1 text-sm text-muted-foreground">
           Iuran {formatCurrency(arisan.contributionAmount)} / bulan &middot; Total Arisan {formatCurrency(potAmount)}
@@ -313,7 +315,7 @@ export default function ArisanDetailPage() {
             <button
               onClick={handleStart}
               disabled={actionLoading}
-              className="ml-auto rounded-lg bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="ml-auto min-h-11 rounded-[11px] bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               Mulai Arisan
             </button>
@@ -388,7 +390,7 @@ export default function ArisanDetailPage() {
             <button
               onClick={handleDraw}
               disabled={spinning || candidateMembers.length === 0 || unpaidCount > 0}
-              className="mt-4 w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="mt-4 w-full min-h-11 rounded-[11px] bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {spinning ? "Memutar..." : "Putar"}
             </button>
@@ -460,7 +462,7 @@ export default function ArisanDetailPage() {
             <p className="text-lg font-semibold">🎉 {winnerMember.name} menerima arisan periode ini!</p>
             <button
               onClick={closeWinnerModal}
-              className="mt-4 w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+              className="mt-4 w-full min-h-11 rounded-[11px] bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity"
             >
               Tutup
             </button>
@@ -491,18 +493,17 @@ export default function ArisanDetailPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">Deskripsi (opsional)</label>
-                <textarea
-                  rows={4}
-                  maxLength={500}
+                <RichTextEditor
                   value={editForm.description}
-                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  onChange={(html) => setEditForm({ ...editForm, description: html })}
+                  maxLength={500}
+                  placeholder="Deskripsi arisan"
                 />
               </div>
               <button
                 type="submit"
                 disabled={editSaving}
-                className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="w-full min-h-11 rounded-[11px] bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 Simpan
               </button>

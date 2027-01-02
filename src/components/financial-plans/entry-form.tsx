@@ -4,12 +4,28 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/currency-input";
 
-export function EntryForm({ planId }: { planId: string }) {
+export interface EditableEntry {
+  id: string;
+  type: "INCOME" | "EXPENSE";
+  amount: number;
+  description: string;
+  dateInput: string; // YYYY-MM-DD
+}
+
+interface EntryFormProps {
+  planId: string;
+  // Jika diisi, form dipakai untuk mengubah catatan yang sudah ada.
+  entry?: EditableEntry;
+  onDone?: () => void;
+}
+
+export function EntryForm({ planId, entry, onDone }: EntryFormProps) {
   const router = useRouter();
-  const [type, setType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
-  const [amount, setAmount] = useState("");
-  const [description, setDescription] = useState("");
-  const [date, setDate] = useState(() => new Date().toLocaleDateString("sv-SE"));
+  const editing = Boolean(entry);
+  const [type, setType] = useState<"INCOME" | "EXPENSE">(entry?.type ?? "EXPENSE");
+  const [amount, setAmount] = useState(entry ? String(entry.amount) : "");
+  const [description, setDescription] = useState(entry?.description ?? "");
+  const [date, setDate] = useState(entry?.dateInput ?? new Date().toLocaleDateString("sv-SE"));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -18,8 +34,11 @@ export function EntryForm({ planId }: { planId: string }) {
     setError("");
     setSaving(true);
     try {
-      const res = await fetch(`/api/financial-plans/${planId}/entries`, {
-        method: "POST",
+      const url = editing
+        ? `/api/financial-plans/${planId}/entries/${entry!.id}`
+        : `/api/financial-plans/${planId}/entries`;
+      const res = await fetch(url, {
+        method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, amount: Number(amount), description, date }),
       });
@@ -28,8 +47,12 @@ export function EntryForm({ planId }: { planId: string }) {
         setError(data.error || "Gagal menyimpan");
         return;
       }
-      setAmount("");
-      setDescription("");
+      if (editing) {
+        onDone?.();
+      } else {
+        setAmount("");
+        setDescription("");
+      }
       router.refresh();
     } catch {
       setError("Terjadi kesalahan. Silakan coba lagi.");
@@ -71,8 +94,14 @@ export function EntryForm({ planId }: { planId: string }) {
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1 text-sm font-bold">
-          <label htmlFor="plan-entry-amount">Nominal</label>
-          <CurrencyInput id="plan-entry-amount" value={amount} onChange={setAmount} required className="min-h-11 border-input bg-white" />
+          <label htmlFor={editing ? `entry-amount-${entry!.id}` : "plan-entry-amount"}>Nominal</label>
+          <CurrencyInput
+            id={editing ? `entry-amount-${entry!.id}` : "plan-entry-amount"}
+            value={amount}
+            onChange={setAmount}
+            required
+            className="min-h-11 border-input bg-white"
+          />
         </div>
         <label className="grid gap-1 text-sm font-bold">
           Tanggal
@@ -85,13 +114,24 @@ export function EntryForm({ planId }: { planId: string }) {
           />
         </label>
       </div>
-      <button
-        type="submit"
-        disabled={saving || !amount}
-        className="min-h-11 rounded-[11px] bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-      >
-        {saving ? "Menyimpan..." : "Tambah"}
-      </button>
+      <div className="flex flex-wrap justify-end gap-2">
+        {editing && (
+          <button
+            type="button"
+            onClick={onDone}
+            className="min-h-11 rounded-[11px] border border-border bg-white px-4 text-sm font-semibold hover:bg-secondary"
+          >
+            Batal
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={saving || !amount}
+          className="min-h-11 rounded-[11px] bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+        >
+          {saving ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Tambah"}
+        </button>
+      </div>
     </form>
   );
 }

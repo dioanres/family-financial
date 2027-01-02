@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getUserAndFamilyId } from "@/lib/family";
-import { summarizeFinancialPlan } from "@/lib/financial-plan";
+import { parseTargetAmount, summarizeFinancialPlan } from "@/lib/financial-plan";
 
 export async function GET() {
   try {
@@ -43,9 +43,11 @@ export async function POST(req: Request) {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     if (!name) return NextResponse.json({ error: "Nama rencana wajib diisi" }, { status: 400 });
     if (name.length > 80) return NextResponse.json({ error: "Nama rencana maksimal 80 karakter" }, { status: 400 });
+    const target = parseTargetAmount(body.targetAmount);
+    if (!target.ok) return NextResponse.json({ error: "Target nominal harus lebih dari 0" }, { status: 400 });
 
     const plan = await prisma.financialPlan.create({
-      data: { name, description: description || null, familyId },
+      data: { name, description: description || null, targetAmount: target.value, familyId },
     });
     return NextResponse.json({ plan: { ...plan, totals: { income: 0, expense: 0, balance: 0 } } });
   } catch {

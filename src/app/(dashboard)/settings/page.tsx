@@ -90,10 +90,10 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div><h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1><p className="text-muted-foreground mt-1">Kelola akun dan keluarga Anda</p></div>
+      <div className="rounded-[22px] border border-[#e9defa] bg-gradient-to-r from-[#f3edff] via-[#f0e6ff] to-[#e9dcff] p-5 sm:p-7"><h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1><p className="text-muted-foreground mt-1">Kelola akun dan keluarga Anda</p></div>
       {error && <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
 
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-6">
         <h2 className="text-lg font-semibold mb-4">Profil</h2>
         {profileError && <div className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{profileError}</div>}
         {profileSuccess && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-600">{profileSuccess}</div>}
@@ -134,7 +134,7 @@ export default function SettingsPage() {
           <button
             type="submit"
             disabled={profileSaving}
-            className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {profileSaving ? "Menyimpan..." : "Simpan Profil"}
           </button>
@@ -143,12 +143,12 @@ export default function SettingsPage() {
 
       {!family ? (
         <div className="space-y-4">
-          <div className="rounded-xl border bg-card p-8 text-center">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-8 text-center">
             <div className="text-4xl mb-3">{"\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66"}</div>
             <h3 className="text-lg font-semibold">Buat atau Gabung Keluarga</h3>
             <p className="mt-2 text-sm text-muted-foreground max-w-sm mx-auto">Buat keluarga baru atau bergabung menggunakan kode undangan.</p>
             <div className="flex gap-3 justify-center mt-6">
-              <button onClick={() => setShowCreate(true)} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Buat Keluarga</button>
+              <button onClick={() => setShowCreate(true)} className="min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Buat Keluarga</button>
               <button onClick={() => setShowJoin(true)} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent">Gabung</button>
             </div>
           </div>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
                 <form onSubmit={handleCreate} className="space-y-4">
                   <div><label className="text-sm font-medium">Nama Keluarga</label><input type="text" value={familyName} onChange={(e) => setFamilyName(e.target.value)} required placeholder="Keluarga Bahagia" className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
                   <div className="flex gap-2">
-                    <button type="submit" className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Buat</button>
+                    <button type="submit" className="flex-1 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Buat</button>
                     <button type="button" onClick={() => setShowCreate(false)} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent">Batal</button>
                   </div>
                 </form>
@@ -175,7 +175,7 @@ export default function SettingsPage() {
                 <form onSubmit={handleJoin} className="space-y-4">
                   <div><label className="text-sm font-medium">Kode Undangan</label><input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} required placeholder="Masukkan kode" className="mt-1 w-full rounded-lg border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
                   <div className="flex gap-2">
-                    <button type="submit" className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Gabung</button>
+                    <button type="submit" className="flex-1 min-h-11 rounded-[11px] bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90">Gabung</button>
                     <button type="button" onClick={() => setShowJoin(false)} className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent">Batal</button>
                   </div>
                 </form>
@@ -185,7 +185,7 @@ export default function SettingsPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="rounded-xl border bg-card p-6">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-6">
             <h2 className="text-lg font-semibold mb-4">{"\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66"} {family.name}</h2>
             {family.inviteCode && (
               <div className="flex items-center gap-3 rounded-lg bg-accent p-4">
@@ -198,7 +198,7 @@ export default function SettingsPage() {
             )}
           </div>
 
-          <div className="rounded-xl border bg-card p-6">
+          <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04] p-6">
             <h2 className="text-lg font-semibold mb-4"><Users size={18} className="inline mr-2" />Anggota Keluarga</h2>
             <div className="space-y-3">
               {members.map((member) => (
