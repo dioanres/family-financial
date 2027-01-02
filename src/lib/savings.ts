@@ -1,4 +1,5 @@
-export type SavingsEntryLike = { type: "DEPOSIT" | "WITHDRAW"; amount: number };
+// type datang dari kolom String di Prisma, jadi tidak bisa dijamin union literal.
+export type SavingsEntryLike = { type: string; amount: number };
 export type SavingsAccountLike = { kind: "CASH" | "GOLD"; balance: number };
 export type GoldPriceLike = { pricePerGram: number; date: Date };
 
