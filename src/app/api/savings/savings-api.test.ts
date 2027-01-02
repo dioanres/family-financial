@@ -105,29 +105,34 @@ describe("POST /api/savings/[id]/entries", () => {
     expect(savingsEntry.create).not.toHaveBeenCalled();
   });
 
-  it("menolak catatan emas tanpa harga per gram", async () => {
+  it.each([
+    { gramPerUnit: undefined, qty: 2 },
+    { gramPerUnit: 0, qty: 2 },
+    { gramPerUnit: 1, qty: 0 },
+    { gramPerUnit: 1, qty: 1.5 },
+  ])("menolak catatan emas dengan gram $gramPerUnit dan qty $qty yang tidak valid", async ({ gramPerUnit, qty }) => {
     savingsAccount.findUnique.mockResolvedValue({ ...ownCashAccount, kind: "GOLD" });
-    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 2.5 }), ctx);
+    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", gramPerUnit, qty }), ctx);
     expect(res.status).toBe(400);
     expect(savingsEntry.create).not.toHaveBeenCalled();
   });
 
-  it("menyimpan harga per gram pada catatan emas", async () => {
+  it("catatan emas menyimpan total gram = gram per unit x qty", async () => {
     savingsAccount.findUnique.mockResolvedValue({ ...ownCashAccount, kind: "GOLD" });
     savingsEntry.create.mockResolvedValue({ id: "e1" });
-    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 2.5, pricePerGram: 2143000 }), ctx);
+    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", gramPerUnit: 1, qty: 2 }), ctx);
     expect(res.status).toBe(201);
     expect(savingsEntry.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ amount: 2.5, pricePerGram: 2143000 }),
+      data: expect.objectContaining({ amount: 2, gramPerUnit: 1, qty: 2 }),
     }));
   });
 
-  it("catatan uang tidak menyimpan harga per gram", async () => {
+  it("catatan uang tidak menyimpan gram per unit maupun qty", async () => {
     savingsAccount.findUnique.mockResolvedValue(ownCashAccount);
     savingsEntry.create.mockResolvedValue({ id: "e1" });
-    await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 100000, pricePerGram: 999 }), ctx);
+    await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 100000, gramPerUnit: 9, qty: 9 }), ctx);
     expect(savingsEntry.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ pricePerGram: null }),
+      data: expect.objectContaining({ gramPerUnit: null, qty: null, amount: 100000 }),
     }));
   });
 });

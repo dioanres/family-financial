@@ -32,12 +32,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { type, amount, date, note, pricePerGram } = await req.json();
+    const { type, amount, gramPerUnit, qty, date, note } = await req.json();
     if (type !== "DEPOSIT" && type !== "WITHDRAW") {
       return NextResponse.json({ error: "Tipe harus DEPOSIT atau WITHDRAW" }, { status: 400 });
-    }
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
-      return NextResponse.json({ error: "Jumlah harus angka lebih dari 0" }, { status: 400 });
     }
 
     const { userId, familyId } = await getUserAndFamilyId(session.user.email);
@@ -48,16 +45,29 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!account) return NextResponse.json({ error: "Akun tidak ditemukan" }, { status: 404 });
     if (!canAccessAccount(account, { userId, familyId })) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    // Emas: amount berarti qty (gram), dan harga per gram wajib supaya nilai rupiah bisa dihitung.
-    let price: number | null = null;
+    // Emas: input gram per unit dan qty; total gram (amount) dihitung di server.
+    // Nilai rupiah tidak disimpan, dihitung dari harga global saat ditampilkan.
+    let total: number;
+    let unitGram: number | null = null;
+    let unitQty: number | null = null;
     if (account.kind === "GOLD") {
-      if (typeof pricePerGram !== "number" || !Number.isFinite(pricePerGram) || pricePerGram <= 0) {
-        return NextResponse.json({ error: "Harga per gram harus angka lebih dari 0" }, { status: 400 });
+      if (typeof gramPerUnit !== "number" || !Number.isFinite(gramPerUnit) || gramPerUnit <= 0) {
+        return NextResponse.json({ error: "Gram per unit harus angka lebih dari 0" }, { status: 400 });
       }
-      price = pricePerGram;
+      if (!Number.isInteger(qty) || qty < 1) {
+        return NextResponse.json({ error: "Qty harus bilangan bulat minimal 1" }, { status: 400 });
+      }
+      unitGram = gramPerUnit;
+      unitQty = qty;
+      total = gramPerUnit * qty;
+    } else {
+      if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+        return NextResponse.json({ error: "Jumlah harus angka lebih dari 0" }, { status: 400 });
+      }
+      total = amount;
     }
 
-    if (type === "WITHDRAW" && amount > accountBalance(account.entries)) {
+    if (type === "WITHDRAW" && total > accountBalance(account.entries)) {
       return NextResponse.json({ error: "Saldo tidak cukup untuk penarikan ini" }, { status: 400 });
     }
 
@@ -65,8 +75,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       data: {
         accountId: account.id,
         type,
-        amount,
-        pricePerGram: price,
+        amount: total,
+        gramPerUnit: unitGram,
+        qty: unitQty,
         date: date ? new Date(date) : new Date(),
         note: typeof note === "string" && note.trim() ? note.trim() : null,
       },

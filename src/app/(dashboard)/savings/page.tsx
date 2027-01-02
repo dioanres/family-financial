@@ -12,7 +12,7 @@ interface SavingsSummary {
   goldPricePerGram: number | null; goldPriceDate: string | null; goldPriceMissing: boolean; hasAccounts: boolean;
 }
 interface GoldPrice { pricePerGram: number; date: string; }
-interface SavingsEntry { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; pricePerGram: number | null; date: string; note: string | null; }
+interface SavingsEntry { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; gramPerUnit: number | null; qty: number | null; date: string; note: string | null; }
 
 const today = () => new Date().toISOString().split("T")[0];
 const formatGram = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 3 })} gram`;
@@ -32,7 +32,8 @@ export default function SavingsPage() {
   const [entryAccountId, setEntryAccountId] = useState<string | null>(null);
   const [entryType, setEntryType] = useState<"DEPOSIT" | "WITHDRAW">("DEPOSIT");
   const [entryAmount, setEntryAmount] = useState("");
-  const [entryPricePerGram, setEntryPricePerGram] = useState("");
+  const [entryGramPerUnit, setEntryGramPerUnit] = useState("");
+  const [entryQty, setEntryQty] = useState("");
   const [entryDate, setEntryDate] = useState(today());
   const [entryNote, setEntryNote] = useState("");
   const [entrySaving, setEntrySaving] = useState(false);
@@ -119,23 +120,20 @@ export default function SavingsPage() {
     setEntrySaving(true);
     try {
       const account = accounts.find((a) => a.id === accountId);
-      const amount = account?.kind === "GOLD" ? parseFloat(entryAmount) : Number(entryAmount);
+      const payload = account?.kind === "GOLD"
+        ? { type: entryType, gramPerUnit: Number(entryGramPerUnit), qty: Number(entryQty), date: entryDate, note: entryNote }
+        : { type: entryType, amount: Number(entryAmount), date: entryDate, note: entryNote };
       const res = await fetch(`/api/savings/${accountId}/entries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: entryType,
-          amount,
-          pricePerGram: account?.kind === "GOLD" ? Number(entryPricePerGram) : undefined,
-          date: entryDate,
-          note: entryNote,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.ok) {
         setEntryAccountId(null);
         setEntryAmount("");
-        setEntryPricePerGram("");
+        setEntryGramPerUnit("");
+        setEntryQty("");
         setEntryNote("");
         showToast("success", "Catatan tersimpan");
         load();
@@ -242,17 +240,19 @@ export default function SavingsPage() {
                       <option value="DEPOSIT">Setoran</option>
                       <option value="WITHDRAW">Penarikan</option>
                     </select>
-                    <div className="flex-1">
-                      {a.kind === "CASH" ? (
-                        <CurrencyInput value={entryAmount} onChange={setEntryAmount} required placeholder="Nominal" />
-                      ) : (
-                        <input type="number" step="0.001" min="0" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required placeholder="Qty (gram)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
-                      )}
-                    </div>
-                    {a.kind === "GOLD" && (
+                    {a.kind === "CASH" ? (
                       <div className="flex-1">
-                        <CurrencyInput value={entryPricePerGram} onChange={setEntryPricePerGram} required placeholder="Harga per gram" />
+                        <CurrencyInput value={entryAmount} onChange={setEntryAmount} required placeholder="Nominal" />
                       </div>
+                    ) : (
+                      <>
+                        <div className="flex-1">
+                          <input type="number" step="0.001" min="0" value={entryGramPerUnit} onChange={(e) => setEntryGramPerUnit(e.target.value)} required placeholder="Gram per unit (mis. 1)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                        </div>
+                        <div className="w-24">
+                          <input type="number" step="1" min="1" value={entryQty} onChange={(e) => setEntryQty(e.target.value)} required placeholder="Qty" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                        </div>
+                      </>
                     )}
                   </div>
                   <div className="flex gap-2">
@@ -283,14 +283,11 @@ export default function SavingsPage() {
                             <p className="font-medium">{e.type === "DEPOSIT" ? "Setoran" : "Penarikan"}{e.note ? ` · ${e.note}` : ""}</p>
                             <p className="text-xs text-muted-foreground">
                               {new Date(e.date).toLocaleDateString("id-ID")}
-                              {a.kind === "GOLD" && e.pricePerGram !== null && ` · ${formatGram(e.amount)} × ${formatCurrency(e.pricePerGram)}/gram`}
+                              {a.kind === "GOLD" && e.qty !== null && e.gramPerUnit !== null && ` · ${e.qty} × ${formatGram(e.gramPerUnit)}`}
                             </p>
                           </div>
                           <p className={`shrink-0 font-semibold tabular-nums ${e.type === "DEPOSIT" ? "text-emerald-700" : "text-red-600"}`}>
-                            {e.type === "DEPOSIT" ? "+" : "−"}
-                            {a.kind === "GOLD"
-                              ? (e.pricePerGram !== null ? formatCurrency(e.amount * e.pricePerGram) : formatGram(e.amount))
-                              : formatCurrency(e.amount)}
+                            {e.type === "DEPOSIT" ? "+" : "−"}{a.kind === "GOLD" ? formatGram(e.amount) : formatCurrency(e.amount)}
                           </p>
                         </li>
                       ))}
