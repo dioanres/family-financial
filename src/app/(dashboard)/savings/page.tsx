@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { usePersonalMode } from "@/lib/personal-mode-context";
-import { Plus, Trash2, X, AlertCircle, CheckCircle, Coins } from "lucide-react";
+import { Plus, Trash2, Pencil, X, AlertCircle, CheckCircle, Coins } from "lucide-react";
 
 interface SavingsAccount { id: string; name: string; kind: "CASH" | "GOLD"; balance: number; }
 interface SavingsSummary {
@@ -41,6 +41,14 @@ export default function SavingsPage() {
   const [historyAccountId, setHistoryAccountId] = useState<string | null>(null);
   const [historyEntries, setHistoryEntries] = useState<SavingsEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [editType, setEditType] = useState<"DEPOSIT" | "WITHDRAW">("DEPOSIT");
+  const [editAmount, setEditAmount] = useState("");
+  const [editGramPerUnit, setEditGramPerUnit] = useState("");
+  const [editQty, setEditQty] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editNote, setEditNote] = useState("");
 
   function showToast(type: "success" | "error", message: string) {
     setToast({ type, message });
@@ -89,6 +97,58 @@ export default function SavingsPage() {
     setHistoryAccountId(accountId);
     setHistoryEntries([]);
     loadHistory(accountId);
+  }
+
+  function startEditEntry(entry: SavingsEntry) {
+    setEditingEntryId(entry.id);
+    setEditType(entry.type);
+    setEditAmount(String(entry.amount));
+    setEditGramPerUnit(entry.gramPerUnit !== null ? String(entry.gramPerUnit) : "");
+    setEditQty(entry.qty !== null ? String(entry.qty) : "");
+    setEditDate(entry.date.split("T")[0]);
+    setEditNote(entry.note ?? "");
+  }
+
+  async function handleEditEntry(e: React.FormEvent, accountId: string, kind: "CASH" | "GOLD", entryId: string) {
+    e.preventDefault();
+    const payload = kind === "GOLD"
+      ? { type: editType, gramPerUnit: Number(editGramPerUnit), qty: Number(editQty), date: editDate, note: editNote }
+      : { type: editType, amount: Number(editAmount), date: editDate, note: editNote };
+    try {
+      const res = await fetch(`/api/savings/${accountId}/entries/${entryId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setEditingEntryId(null);
+        showToast("success", "Catatan diubah");
+        load();
+        loadHistory(accountId);
+      } else {
+        showToast("error", data.error || "Gagal mengubah catatan");
+      }
+    } catch {
+      showToast("error", "Terjadi kesalahan jaringan");
+    }
+  }
+
+  async function handleDeleteEntry(accountId: string, entryId: string) {
+    if (!confirm("Hapus catatan ini?")) return;
+    try {
+      const res = await fetch(`/api/savings/${accountId}/entries/${entryId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        showToast("success", "Catatan dihapus");
+        load();
+        loadHistory(accountId);
+      } else {
+        showToast("error", data.error || "Gagal menghapus catatan");
+      }
+    } catch {
+      showToast("error", "Terjadi kesalahan jaringan");
+    }
   }
 
   async function handleCreate(e: React.FormEvent) {
@@ -277,7 +337,40 @@ export default function SavingsPage() {
                     <p className="mt-2 text-sm text-muted-foreground">Belum ada catatan.</p>
                   ) : (
                     <ul className="mt-2 divide-y">
-                      {historyEntries.map((e) => (
+                      {historyEntries.map((e) => editingEntryId === e.id ? (
+                        <li key={e.id} className="py-3">
+                          <form onSubmit={(ev) => handleEditEntry(ev, a.id, a.kind, e.id)} className="space-y-2">
+                            <div className="flex gap-2">
+                              <select value={editType} onChange={(ev) => setEditType(ev.target.value as "DEPOSIT" | "WITHDRAW")} className="rounded-lg border bg-background px-3 py-2 text-sm">
+                                <option value="DEPOSIT">Setoran</option>
+                                <option value="WITHDRAW">Penarikan</option>
+                              </select>
+                              {a.kind === "CASH" ? (
+                                <div className="flex-1">
+                                  <CurrencyInput value={editAmount} onChange={setEditAmount} required placeholder="Nominal" />
+                                </div>
+                              ) : (
+                                <>
+                                  <div className="flex-1">
+                                    <input type="number" step="0.001" min="0" value={editGramPerUnit} onChange={(ev) => setEditGramPerUnit(ev.target.value)} required placeholder="Gram per unit" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                                  </div>
+                                  <div className="w-24">
+                                    <input type="number" step="1" min="1" value={editQty} onChange={(ev) => setEditQty(ev.target.value)} required placeholder="Qty" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <input type="date" value={editDate} onChange={(ev) => setEditDate(ev.target.value)} required className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm" />
+                              <input type="text" value={editNote} onChange={(ev) => setEditNote(ev.target.value)} placeholder="Catatan (opsional)" className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm" />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button type="button" onClick={() => setEditingEntryId(null)} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Batal</button>
+                              <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">Simpan</button>
+                            </div>
+                          </form>
+                        </li>
+                      ) : (
                         <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                           <div className="min-w-0">
                             <p className="font-medium">{e.type === "DEPOSIT" ? "Setoran" : "Penarikan"}{e.note ? ` · ${e.note}` : ""}</p>
@@ -286,9 +379,13 @@ export default function SavingsPage() {
                               {a.kind === "GOLD" && e.qty !== null && e.gramPerUnit !== null && ` · ${e.qty} × ${formatGram(e.gramPerUnit)}`}
                             </p>
                           </div>
-                          <p className={`shrink-0 font-semibold tabular-nums ${e.type === "DEPOSIT" ? "text-emerald-700" : "text-red-600"}`}>
-                            {e.type === "DEPOSIT" ? "+" : "−"}{a.kind === "GOLD" ? formatGram(e.amount) : formatCurrency(e.amount)}
-                          </p>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <p className={`font-semibold tabular-nums ${e.type === "DEPOSIT" ? "text-emerald-700" : "text-red-600"}`}>
+                              {e.type === "DEPOSIT" ? "+" : "−"}{a.kind === "GOLD" ? formatGram(e.amount) : formatCurrency(e.amount)}
+                            </p>
+                            <button onClick={() => startEditEntry(e)} aria-label="Ubah catatan" className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"><Pencil size={14} /></button>
+                            <button onClick={() => handleDeleteEntry(a.id, e.id)} aria-label="Hapus catatan" className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-destructive"><Trash2 size={14} /></button>
+                          </div>
                         </li>
                       ))}
                     </ul>

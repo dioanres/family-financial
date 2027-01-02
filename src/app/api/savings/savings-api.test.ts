@@ -4,7 +4,7 @@ const { getServerSession, getUserAndFamilyId, savingsAccount, savingsEntry, gold
   getServerSession: vi.fn(),
   getUserAndFamilyId: vi.fn(),
   savingsAccount: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
-  savingsEntry: { create: vi.fn(), findMany: vi.fn() },
+  savingsEntry: { create: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
   goldPrice: { findFirst: vi.fn() },
 }));
 
@@ -14,6 +14,7 @@ vi.mock("@/lib/family", () => ({ getUserAndFamilyId }));
 vi.mock("@/lib/prisma", () => ({ prisma: { savingsAccount, savingsEntry, goldPrice } }));
 
 import { GET as listEntries, POST as postEntry } from "./[id]/entries/route";
+import { PUT as putEntry, DELETE as deleteEntry } from "./[id]/entries/[entryId]/route";
 import { DELETE as deleteAccount } from "./[id]/route";
 import { GET as getGoldPrice } from "../gold-price/route";
 import { GET as listSavings, POST as createSavings } from "./route";
@@ -134,6 +135,92 @@ describe("POST /api/savings/[id]/entries", () => {
     expect(savingsEntry.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ gramPerUnit: null, qty: null, amount: 100000 }),
     }));
+  });
+});
+
+// Akun dengan dua catatan: e1 setoran 100rb, e2 penarikan 50rb (saldo 50rb).
+const accountWithEntries = {
+  id: "acc-1", kind: "CASH", isPersonal: true, userId: "user-1", familyId: null,
+  entries: [
+    { id: "e1", type: "DEPOSIT", amount: 100000 },
+    { id: "e2", type: "WITHDRAW", amount: 50000 },
+  ],
+};
+const entryCtx = { params: { id: "acc-1", entryId: "e1" } };
+const entryUrl = "http://x/api/savings/acc-1/entries/e1";
+
+describe("PUT /api/savings/[id]/entries/[entryId]", () => {
+  it("mengubah nominal catatan uang dan menyimpan hasil edit", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    savingsEntry.update.mockResolvedValue({ id: "e1" });
+    const res = await putEntry(jsonReq(entryUrl, "PUT", { type: "DEPOSIT", amount: 150000, date: "2027-01-02" }), entryCtx);
+    expect(res.status).toBe(200);
+    expect(savingsEntry.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "e1" },
+      data: expect.objectContaining({ type: "DEPOSIT", amount: 150000 }),
+    }));
+  });
+
+  it("menolak edit yang membuat saldo negatif dan tidak menyimpan", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    // Tanpa e1, saldo tinggal -50rb; penarikan 1 juta tidak mungkin.
+    const res = await putEntry(jsonReq(entryUrl, "PUT", { type: "WITHDRAW", amount: 1000000 }), entryCtx);
+    expect(res.status).toBe(400);
+    expect(savingsEntry.update).not.toHaveBeenCalled();
+  });
+
+  it("menolak catatan yang bukan milik akun tersebut dengan 404", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    const res = await putEntry(jsonReq(entryUrl, "PUT", { type: "DEPOSIT", amount: 1000 }), { params: { id: "acc-1", entryId: "tidak-ada" } });
+    expect(res.status).toBe(404);
+    expect(savingsEntry.update).not.toHaveBeenCalled();
+  });
+
+  it("menolak edit pada akun milik pengguna lain dengan 403", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...accountWithEntries, userId: "user-2" });
+    const res = await putEntry(jsonReq(entryUrl, "PUT", { type: "DEPOSIT", amount: 1000 }), entryCtx);
+    expect(res.status).toBe(403);
+    expect(savingsEntry.update).not.toHaveBeenCalled();
+  });
+
+  it("mengubah catatan emas menjadi total gram = gram per unit x qty", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...accountWithEntries, kind: "GOLD", entries: [{ id: "e1", type: "DEPOSIT", amount: 1 }] });
+    savingsEntry.update.mockResolvedValue({ id: "e1" });
+    await putEntry(jsonReq(entryUrl, "PUT", { type: "DEPOSIT", gramPerUnit: 1, qty: 3 }), entryCtx);
+    expect(savingsEntry.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ amount: 3, gramPerUnit: 1, qty: 3 }),
+    }));
+  });
+
+  it("menolak tanggal yang tidak valid dengan 400, bukan 500", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    const res = await putEntry(jsonReq(entryUrl, "PUT", { type: "DEPOSIT", amount: 1000, date: "bukan-tanggal" }), entryCtx);
+    expect(res.status).toBe(400);
+    expect(savingsEntry.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/savings/[id]/entries/[entryId]", () => {
+  it("menghapus catatan yang saldonya tetap tidak negatif", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    savingsEntry.delete.mockResolvedValue({ id: "e2" });
+    const res = await deleteEntry(new Request(entryUrl, { method: "DELETE" }), { params: { id: "acc-1", entryId: "e2" } });
+    expect(res.status).toBe(200);
+    expect(savingsEntry.delete).toHaveBeenCalledWith({ where: { id: "e2" } });
+  });
+
+  it("menolak menghapus setoran jika saldo akhirnya negatif", async () => {
+    savingsAccount.findUnique.mockResolvedValue(accountWithEntries);
+    const res = await deleteEntry(new Request(entryUrl, { method: "DELETE" }), entryCtx);
+    expect(res.status).toBe(400);
+    expect(savingsEntry.delete).not.toHaveBeenCalled();
+  });
+
+  it("menolak hapus pada akun milik pengguna lain dengan 403", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...accountWithEntries, userId: "user-2" });
+    const res = await deleteEntry(new Request(entryUrl, { method: "DELETE" }), entryCtx);
+    expect(res.status).toBe(403);
+    expect(savingsEntry.delete).not.toHaveBeenCalled();
   });
 });
 
