@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PiggyBank } from "lucide-react";
+import { Coins } from "lucide-react";
 import { usePersonalMode } from "@/lib/personal-mode-context";
 import { formatCurrency } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const card = "rounded-[20px] border border-border bg-card p-4 shadow-[0_2px_5px_
 
 interface SavingsSummary {
   total: number;
+  goldGrams: number;
   goldPriceMissing: boolean;
   goldPriceDate: string | null;
   hasAccounts: boolean;
@@ -40,16 +41,19 @@ export function SavingsTotalCard() {
   }
 
   return (
-    <Link href="/savings" className={`${card} block transition-shadow hover:shadow-md`}>
+    <Link href="/savings#daftar-tabungan" className={`${card} block transition-shadow hover:shadow-md`}>
       <div className="flex items-center gap-2.5 text-sm font-bold text-[#574966]">
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#def5ec] text-[#247358] sm:size-10">
-          <PiggyBank size={19} aria-hidden="true" />
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 sm:size-10">
+          <Coins size={19} aria-hidden="true" />
         </span>
         Total Tabungan
       </div>
       <p className="mt-3 text-[clamp(1.25rem,2.25vw,1.8rem)] leading-tight font-extrabold tracking-[-.045em] tabular-nums break-words">
         {formatCurrency(summary.total)}
       </p>
+      {summary.goldGrams > 0 && (
+        <p className="mt-1 text-sm text-muted-foreground">Qty emas {summary.goldGrams.toLocaleString("id-ID", { maximumFractionDigits: 3 })} gram</p>
+      )}
       <p className="mt-1.5 text-sm text-muted-foreground">{foot}</p>
     </Link>
   );

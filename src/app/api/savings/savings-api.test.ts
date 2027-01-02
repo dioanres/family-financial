@@ -4,7 +4,7 @@ const { getServerSession, getUserAndFamilyId, savingsAccount, savingsEntry, gold
   getServerSession: vi.fn(),
   getUserAndFamilyId: vi.fn(),
   savingsAccount: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
-  savingsEntry: { create: vi.fn() },
+  savingsEntry: { create: vi.fn(), findMany: vi.fn() },
   goldPrice: { findFirst: vi.fn() },
 }));
 
@@ -13,7 +13,7 @@ vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 vi.mock("@/lib/family", () => ({ getUserAndFamilyId }));
 vi.mock("@/lib/prisma", () => ({ prisma: { savingsAccount, savingsEntry, goldPrice } }));
 
-import { POST as postEntry } from "./[id]/entries/route";
+import { GET as listEntries, POST as postEntry } from "./[id]/entries/route";
 import { DELETE as deleteAccount } from "./[id]/route";
 import { GET as getGoldPrice } from "../gold-price/route";
 import { GET as listSavings, POST as createSavings } from "./route";
@@ -46,6 +46,32 @@ describe("GET /api/gold-price", () => {
     expect(goldPrice.findFirst).toHaveBeenCalledWith({ orderBy: { date: "desc" } });
     const body = await res.json();
     expect(body.price.pricePerGram).toBe(2143000);
+  });
+});
+
+describe("GET /api/savings/[id]/entries", () => {
+  it("mengembalikan catatan akun dengan yang terbaru lebih dulu", async () => {
+    savingsAccount.findUnique.mockResolvedValue(ownCashAccount);
+    const entries = [{ id: "e2", type: "WITHDRAW", amount: 50000, date: new Date("2027-01-02"), note: null }];
+    savingsEntry.findMany.mockResolvedValue(entries);
+    const res = await listEntries(new Request("http://x/api/savings/acc-1/entries"), ctx);
+    expect(savingsEntry.findMany).toHaveBeenCalledWith({ where: { accountId: "acc-1" }, orderBy: { date: "desc" } });
+    const body = await res.json();
+    expect(body.entries).toHaveLength(1);
+    expect(body.entries[0].id).toBe("e2");
+  });
+
+  it("akun milik keluarga lain ditolak dengan 403 dan catatannya tidak dibaca", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...ownCashAccount, isPersonal: false, userId: null, familyId: "fam-lain" });
+    const res = await listEntries(new Request("http://x/api/savings/acc-1/entries"), ctx);
+    expect(res.status).toBe(403);
+    expect(savingsEntry.findMany).not.toHaveBeenCalled();
+  });
+
+  it("akun yang tidak ada mengembalikan 404", async () => {
+    savingsAccount.findUnique.mockResolvedValue(null);
+    const res = await listEntries(new Request("http://x/api/savings/acc-1/entries"), ctx);
+    expect(res.status).toBe(404);
   });
 });
 

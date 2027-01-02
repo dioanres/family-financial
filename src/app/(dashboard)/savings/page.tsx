@@ -12,8 +12,10 @@ interface SavingsSummary {
   goldPricePerGram: number | null; goldPriceDate: string | null; goldPriceMissing: boolean; hasAccounts: boolean;
 }
 interface GoldPrice { pricePerGram: number; date: string; }
+interface SavingsEntry { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; date: string; note: string | null; }
 
 const today = () => new Date().toISOString().split("T")[0];
+const formatGram = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 3 })} gram`;
 
 export default function SavingsPage() {
   const { isPersonal } = usePersonalMode();
@@ -33,6 +35,10 @@ export default function SavingsPage() {
   const [entryDate, setEntryDate] = useState(today());
   const [entryNote, setEntryNote] = useState("");
   const [entrySaving, setEntrySaving] = useState(false);
+
+  const [historyAccountId, setHistoryAccountId] = useState<string | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<SavingsEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   function showToast(type: "success" | "error", message: string) {
     setToast({ type, message });
@@ -57,7 +63,31 @@ export default function SavingsPage() {
     }
   }
 
-  useEffect(() => { setLoading(true); load(); }, [isPersonal]);
+  useEffect(() => { setLoading(true); setHistoryAccountId(null); load(); }, [isPersonal]);
+
+  async function loadHistory(accountId: string) {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/savings/${accountId}/entries`);
+      const data = await res.json();
+      if (res.ok) setHistoryEntries(data.entries || []);
+      else showToast("error", data.error || "Gagal memuat riwayat");
+    } catch {
+      showToast("error", "Terjadi kesalahan jaringan");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  function toggleHistory(accountId: string) {
+    if (historyAccountId === accountId) {
+      setHistoryAccountId(null);
+      return;
+    }
+    setHistoryAccountId(accountId);
+    setHistoryEntries([]);
+    loadHistory(accountId);
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -101,6 +131,7 @@ export default function SavingsPage() {
         setEntryNote("");
         showToast("success", "Catatan tersimpan");
         load();
+        if (historyAccountId === accountId) loadHistory(accountId);
       } else {
         showToast("error", data.error || "Gagal menyimpan catatan");
       }
@@ -147,6 +178,9 @@ export default function SavingsPage() {
       <div className="rounded-[20px] border border-[#eae6f2] bg-white p-5 shadow-[0_2px_5px_#29134a04]">
         <p className="text-sm text-muted-foreground">Total tabungan</p>
         <p className="mt-2 text-2xl font-bold">{formatCurrency(summary?.total ?? 0)}</p>
+        {summary && summary.goldGrams > 0 && (
+          <p className="mt-1 text-sm text-muted-foreground">Total emas {formatGram(summary.goldGrams)}</p>
+        )}
         {summary?.goldPriceMissing ? (
           <p className="mt-2 text-sm text-orange-600">Belum ada harga emas. Nilai emas belum dihitung.</p>
         ) : summary?.goldPriceDate ? (
@@ -165,7 +199,7 @@ export default function SavingsPage() {
         )}
       </div>
 
-      <div className="space-y-3">
+      <div id="daftar-tabungan" className="scroll-mt-6 space-y-3">
         {accounts.length === 0 ? (
           <div className="rounded-[20px] border border-dashed border-border bg-card p-8 text-center">
             <div className="mb-3 text-4xl">💰</div>
@@ -174,6 +208,7 @@ export default function SavingsPage() {
           </div>
         ) : accounts.map((a) => {
           const goldValue = a.kind === "GOLD" && goldPrice ? a.balance * goldPrice.pricePerGram : null;
+          const showHistory = historyAccountId === a.id;
           return (
             <div key={a.id} className="rounded-[20px] border border-[#eae6f2] bg-white p-5 shadow-[0_2px_5px_#29134a04]">
               <div className="flex items-start justify-between">
@@ -181,11 +216,12 @@ export default function SavingsPage() {
                   <p className="font-semibold">{a.kind === "GOLD" ? "🪙" : "💵"} {a.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {a.kind === "GOLD"
-                      ? `${a.balance.toLocaleString("id-ID", { maximumFractionDigits: 3 })} gram${goldValue !== null ? ` · ${formatCurrency(goldValue)}` : " · belum ada harga"}`
+                      ? `Qty ${formatGram(a.balance)}${goldValue !== null ? ` · ${formatCurrency(goldValue)}` : " · belum ada harga"}`
                       : formatCurrency(a.balance)}
                   </p>
                 </div>
                 <div className="flex gap-1">
+                  <button onClick={() => toggleHistory(a.id)} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">{showHistory ? "Tutup" : "Riwayat"}</button>
                   <button onClick={() => setEntryAccountId(entryAccountId === a.id ? null : a.id)} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Catat</button>
                   <button onClick={() => handleDelete(a.id)} aria-label="Hapus tabungan" className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-destructive"><Trash2 size={14} /></button>
                 </div>
@@ -202,7 +238,7 @@ export default function SavingsPage() {
                       {a.kind === "CASH" ? (
                         <CurrencyInput value={entryAmount} onChange={setEntryAmount} required placeholder="Nominal" />
                       ) : (
-                        <input type="number" step="0.001" min="0" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required placeholder="Gram" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                        <input type="number" step="0.001" min="0" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required placeholder="Qty (gram)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
                       )}
                     </div>
                   </div>
@@ -217,6 +253,31 @@ export default function SavingsPage() {
                     </button>
                   </div>
                 </form>
+              )}
+
+              {showHistory && (
+                <div className="mt-4 border-t pt-4">
+                  <p className="text-sm font-semibold">Riwayat {a.name}</p>
+                  {historyLoading ? (
+                    <p className="mt-2 text-sm text-muted-foreground">Memuat riwayat...</p>
+                  ) : historyEntries.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted-foreground">Belum ada catatan.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y">
+                      {historyEntries.map((e) => (
+                        <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                          <div className="min-w-0">
+                            <p className="font-medium">{e.type === "DEPOSIT" ? "Setoran" : "Penarikan"}{e.note ? ` · ${e.note}` : ""}</p>
+                            <p className="text-xs text-muted-foreground">{new Date(e.date).toLocaleDateString("id-ID")}</p>
+                          </div>
+                          <p className={`shrink-0 font-semibold tabular-nums ${e.type === "DEPOSIT" ? "text-emerald-700" : "text-red-600"}`}>
+                            {e.type === "DEPOSIT" ? "+" : "−"}{a.kind === "GOLD" ? formatGram(e.amount) : formatCurrency(e.amount)}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
           );

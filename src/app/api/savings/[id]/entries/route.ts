@@ -6,6 +6,27 @@ import { getUserAndFamilyId } from "@/lib/family";
 import { accountBalance } from "@/lib/savings";
 import { canAccessAccount } from "@/lib/savings-access";
 
+export async function GET(_req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const { userId, familyId } = await getUserAndFamilyId(session.user.email);
+    const account = await prisma.savingsAccount.findUnique({ where: { id: params.id } });
+    if (!account) return NextResponse.json({ error: "Akun tidak ditemukan" }, { status: 404 });
+    if (!canAccessAccount(account, { userId, familyId })) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const entries = await prisma.savingsEntry.findMany({
+      where: { accountId: account.id },
+      orderBy: { date: "desc" },
+    });
+    return NextResponse.json({ entries });
+  } catch (error) {
+    console.error("List savings entries error:", error);
+    return NextResponse.json({ error: "Terjadi kesalahan" }, { status: 500 });
+  }
+}
+
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
