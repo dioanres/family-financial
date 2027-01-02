@@ -56,7 +56,24 @@ export async function GET(req: Request) {
         take: limit + 1,
       });
       const hasMore = rows.length > limit;
-      return NextResponse.json({ transactions: rows.slice(0, limit), hasMore });
+
+      // Total dihitung di server atas seluruh data yang cocok filter (bukan hanya halaman ini).
+      // Hanya dikirim di halaman pertama agar halaman berikutnya tidak menjalankan query tambahan.
+      let totals: { income: number; expense: number } | undefined;
+      if (offset === 0) {
+        const grouped = await prisma.transaction.groupBy({
+          by: ["type"],
+          where,
+          _sum: { amount: true },
+        });
+        totals = { income: 0, expense: 0 };
+        for (const g of grouped) {
+          if (g.type === "INCOME") totals.income = g._sum.amount ?? 0;
+          if (g.type === "EXPENSE") totals.expense = g._sum.amount ?? 0;
+        }
+      }
+
+      return NextResponse.json({ transactions: rows.slice(0, limit), hasMore, ...(totals && { totals }) });
     }
 
     const transactions = await prisma.transaction.findMany({
