@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { Plus, Trash2, TrendingUp, TrendingDown, X, Pencil, Download, Filter, AlertCircle, CheckCircle, PiggyBank, ArrowRight } from "lucide-react";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, X, Pencil, Download, Filter, AlertCircle, CheckCircle, PiggyBank, ArrowRight } from "lucide-react";
 import { usePersonalMode } from "@/lib/personal-mode-context";
 
 interface Transaction {
@@ -20,6 +20,7 @@ const defaultForm = { amount: "", type: "EXPENSE", description: "", date: new Da
 export default function FinancePage() {
   const { isPersonal } = usePersonalMode();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [totals, setTotals] = useState({ income: 0, expense: 0 });
   const [categories, setCategories] = useState<Category[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export default function FinancePage() {
     } catch (e) { console.error(e); }
   }
 
-  async function fetchPage(offset: number) {
+  async function fetchPage(offset: number): Promise<{ transactions?: Transaction[]; hasMore?: boolean; totals?: { income: number; expense: number } }> {
     const params = new URLSearchParams();
     if (filters.type) params.set("type", filters.type);
     if (filters.categoryId) params.set("categoryId", filters.categoryId);
@@ -58,7 +59,7 @@ export default function FinancePage() {
     params.set("limit", String(PAGE_SIZE));
     params.set("offset", String(offset));
     const res = await fetch(`/api/transactions?${params}`);
-    return (await res.json()) as { transactions?: Transaction[]; hasMore?: boolean };
+    return await res.json();
   }
 
   // Muat ulang dari halaman pertama (saat filter berubah atau data disimpan/dihapus).
@@ -69,6 +70,7 @@ export default function FinancePage() {
       if (id !== requestId.current) return;
       setTransactions(data.transactions || []);
       setHasMore(Boolean(data.hasMore));
+      if (data.totals) setTotals(data.totals);
     } catch (e) { console.error(e); } finally { if (id === requestId.current) setLoading(false); }
   }
 
@@ -151,6 +153,8 @@ export default function FinancePage() {
 
   const hasActiveFilters = filters.type || filters.categoryId || filters.from || filters.to;
 
+  const balance = totals.income - totals.expense;
+
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="text-muted-foreground">Memuat...</div></div>;
 
   return (
@@ -192,6 +196,17 @@ export default function FinancePage() {
           </span>
         </Link>
       )}
+
+      <div className="rounded-[20px] border border-[#eae6f2] bg-white p-5 shadow-[0_2px_5px_#29134a04]">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">Saldo</span>
+          <div className="rounded-lg bg-primary/10 p-2"><Wallet size={16} className="text-primary" /></div>
+        </div>
+        <p className={`mt-2 text-xl font-bold ${balance >= 0 ? "text-emerald-600" : "text-destructive"}`}>{formatCurrency(balance)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Pemasukan {formatCurrency(totals.income)} · Pengeluaran {formatCurrency(totals.expense)}
+        </p>
+      </div>
 
       <div className="rounded-[20px] border border-[#eae6f2] bg-white shadow-[0_2px_5px_#29134a04]">
         <button onClick={() => setShowFilters(!showFilters)} className="flex w-full items-center gap-2 p-4 text-sm font-medium">
