@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { type, amount, date, note } = await req.json();
+    const { type, amount, date, note, pricePerGram } = await req.json();
     if (type !== "DEPOSIT" && type !== "WITHDRAW") {
       return NextResponse.json({ error: "Tipe harus DEPOSIT atau WITHDRAW" }, { status: 400 });
     }
@@ -48,6 +48,15 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!account) return NextResponse.json({ error: "Akun tidak ditemukan" }, { status: 404 });
     if (!canAccessAccount(account, { userId, familyId })) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+    // Emas: amount berarti qty (gram), dan harga per gram wajib supaya nilai rupiah bisa dihitung.
+    let price: number | null = null;
+    if (account.kind === "GOLD") {
+      if (typeof pricePerGram !== "number" || !Number.isFinite(pricePerGram) || pricePerGram <= 0) {
+        return NextResponse.json({ error: "Harga per gram harus angka lebih dari 0" }, { status: 400 });
+      }
+      price = pricePerGram;
+    }
+
     if (type === "WITHDRAW" && amount > accountBalance(account.entries)) {
       return NextResponse.json({ error: "Saldo tidak cukup untuk penarikan ini" }, { status: 400 });
     }
@@ -57,6 +66,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         accountId: account.id,
         type,
         amount,
+        pricePerGram: price,
         date: date ? new Date(date) : new Date(),
         note: typeof note === "string" && note.trim() ? note.trim() : null,
       },

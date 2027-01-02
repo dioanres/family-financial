@@ -308,6 +308,7 @@ model SavingsEntry {
   accountId String
   type      String         // DEPOSIT, WITHDRAW
   amount    Float
+  pricePerGram Float?
   date      DateTime       @default(now())
   note      String?
   account   SavingsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)

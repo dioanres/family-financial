@@ -12,7 +12,7 @@ interface SavingsSummary {
   goldPricePerGram: number | null; goldPriceDate: string | null; goldPriceMissing: boolean; hasAccounts: boolean;
 }
 interface GoldPrice { pricePerGram: number; date: string; }
-interface SavingsEntry { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; date: string; note: string | null; }
+interface SavingsEntry { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; pricePerGram: number | null; date: string; note: string | null; }
 
 const today = () => new Date().toISOString().split("T")[0];
 const formatGram = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 3 })} gram`;
@@ -32,6 +32,7 @@ export default function SavingsPage() {
   const [entryAccountId, setEntryAccountId] = useState<string | null>(null);
   const [entryType, setEntryType] = useState<"DEPOSIT" | "WITHDRAW">("DEPOSIT");
   const [entryAmount, setEntryAmount] = useState("");
+  const [entryPricePerGram, setEntryPricePerGram] = useState("");
   const [entryDate, setEntryDate] = useState(today());
   const [entryNote, setEntryNote] = useState("");
   const [entrySaving, setEntrySaving] = useState(false);
@@ -122,12 +123,19 @@ export default function SavingsPage() {
       const res = await fetch(`/api/savings/${accountId}/entries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: entryType, amount, date: entryDate, note: entryNote }),
+        body: JSON.stringify({
+          type: entryType,
+          amount,
+          pricePerGram: account?.kind === "GOLD" ? Number(entryPricePerGram) : undefined,
+          date: entryDate,
+          note: entryNote,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
         setEntryAccountId(null);
         setEntryAmount("");
+        setEntryPricePerGram("");
         setEntryNote("");
         showToast("success", "Catatan tersimpan");
         load();
@@ -241,6 +249,11 @@ export default function SavingsPage() {
                         <input type="number" step="0.001" min="0" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required placeholder="Qty (gram)" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
                       )}
                     </div>
+                    {a.kind === "GOLD" && (
+                      <div className="flex-1">
+                        <CurrencyInput value={entryPricePerGram} onChange={setEntryPricePerGram} required placeholder="Harga per gram" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-2">
                     <input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} required className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm" />
@@ -268,10 +281,16 @@ export default function SavingsPage() {
                         <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                           <div className="min-w-0">
                             <p className="font-medium">{e.type === "DEPOSIT" ? "Setoran" : "Penarikan"}{e.note ? ` · ${e.note}` : ""}</p>
-                            <p className="text-xs text-muted-foreground">{new Date(e.date).toLocaleDateString("id-ID")}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(e.date).toLocaleDateString("id-ID")}
+                              {a.kind === "GOLD" && e.pricePerGram !== null && ` · ${formatGram(e.amount)} × ${formatCurrency(e.pricePerGram)}/gram`}
+                            </p>
                           </div>
                           <p className={`shrink-0 font-semibold tabular-nums ${e.type === "DEPOSIT" ? "text-emerald-700" : "text-red-600"}`}>
-                            {e.type === "DEPOSIT" ? "+" : "−"}{a.kind === "GOLD" ? formatGram(e.amount) : formatCurrency(e.amount)}
+                            {e.type === "DEPOSIT" ? "+" : "−"}
+                            {a.kind === "GOLD"
+                              ? (e.pricePerGram !== null ? formatCurrency(e.amount * e.pricePerGram) : formatGram(e.amount))
+                              : formatCurrency(e.amount)}
                           </p>
                         </li>
                       ))}

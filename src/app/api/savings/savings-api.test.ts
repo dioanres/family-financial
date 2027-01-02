@@ -104,6 +104,32 @@ describe("POST /api/savings/[id]/entries", () => {
     expect(res.status).toBe(403);
     expect(savingsEntry.create).not.toHaveBeenCalled();
   });
+
+  it("menolak catatan emas tanpa harga per gram", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...ownCashAccount, kind: "GOLD" });
+    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 2.5 }), ctx);
+    expect(res.status).toBe(400);
+    expect(savingsEntry.create).not.toHaveBeenCalled();
+  });
+
+  it("menyimpan harga per gram pada catatan emas", async () => {
+    savingsAccount.findUnique.mockResolvedValue({ ...ownCashAccount, kind: "GOLD" });
+    savingsEntry.create.mockResolvedValue({ id: "e1" });
+    const res = await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 2.5, pricePerGram: 2143000 }), ctx);
+    expect(res.status).toBe(201);
+    expect(savingsEntry.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ amount: 2.5, pricePerGram: 2143000 }),
+    }));
+  });
+
+  it("catatan uang tidak menyimpan harga per gram", async () => {
+    savingsAccount.findUnique.mockResolvedValue(ownCashAccount);
+    savingsEntry.create.mockResolvedValue({ id: "e1" });
+    await postEntry(jsonReq("http://x/api/savings/acc-1/entries", "POST", { type: "DEPOSIT", amount: 100000, pricePerGram: 999 }), ctx);
+    expect(savingsEntry.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ pricePerGram: null }),
+    }));
+  });
 });
 
 describe("DELETE /api/savings/[id]", () => {
